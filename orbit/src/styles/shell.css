@@ -57,10 +57,8 @@
 /* Screen tabs, with one light that glides to the chosen screen */
 .tabs { position: relative; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; padding: 6px 8px; }
 .tabs button { position: relative; flex: none; padding: 5px 13px; color: var(--ink-2); font-weight: 500; border-radius: 999px; transition: color 180ms, background-color 180ms; }
-.tabs button span { margin-right: 6px; color: var(--ink-3); font-size: 11px; }
 .tabs button:hover { color: var(--ink); background: rgb(255 255 255 / 0.08); }
 .tabs button[aria-current] { color: var(--accent); }
-.tabs button[aria-current] span { color: var(--accent); }
 .glider { position: absolute; left: 0; top: 0; pointer-events: none; border-radius: 999px; background: var(--accent-soft); transition: transform 260ms var(--ease), width 260ms var(--ease); }
 
 .stage { min-height: 0; padding: 0 calc(var(--gap) + env(safe-area-inset-right)) var(--gap) calc(var(--gap) + env(safe-area-inset-left)); }

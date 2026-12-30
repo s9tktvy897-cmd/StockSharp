@@ -132,7 +132,6 @@ export function Shell({ onLogout }: { onLogout: () => Promise<void> }) {
         <Glider on={screen} />
         {SCREENS.map((s) => (
           <button key={s.id} type="button" aria-current={s.id === screen ? "page" : undefined} onClick={() => go(s.id)}>
-            {s.key && <span aria-hidden="true">{s.key}</span>}
             {s.label}
           </button>
         ))}
@@ -159,7 +158,7 @@ export function Shell({ onLogout }: { onLogout: () => Promise<void> }) {
               <div key={h.input}><dt>{h.input}</dt><dd>{h.result}</dd></div>
             ))}
             <div><dt>/ of Ctrl+K</dt><dd>Naar de commandobalk</dd></div>
-            <div><dt>1 tot 9, en 0</dt><dd>Wisselt van scherm</dd></div>
+            <div><dt>1 tot 9, en 0</dt><dd>Wisselt van scherm, in de volgorde van de knoppen bovenaan</dd></div>
             <div><dt>↑ en ↓</dt><dd>Loopt door de watchlist</dd></div>
             <div><dt>F en Esc</dt><dd>Paneel schermvullend, en terug</dd></div>
           </dl>
