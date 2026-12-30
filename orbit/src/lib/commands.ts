@@ -24,6 +24,8 @@ export const SCREEN_WORDS: Record<string, Screen> = {
   TERMINAL: "terminal", GRAFIEK: "grafieken", HEAT: "heatmap", SECTOR: "sectoren", NIEUWS: "nieuws",
   WERELD: "wereld", AGENDA: "agenda", SCREEN: "screener", RADAR: "radar", PORT: "portefeuille",
   ALERTS: "alerts", INSTEL: "instellingen",
+  // The names on the tabs work too. They are too long to be tickers.
+  GRAFIEKEN: "grafieken", HEATMAP: "heatmap", SECTOREN: "sectoren", SCREENER: "screener", PORTEFEUILLE: "portefeuille", INSTELLINGEN: "instellingen",
 };
 const TAB_WORDS: Record<string, Tab> = {
   OVERZICHT: "overzicht", NIEUWS: "nieuws", CIJFERS: "cijfers", RATINGS: "analisten", INSIDER: "insiders",

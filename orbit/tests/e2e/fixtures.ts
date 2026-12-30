@@ -40,6 +40,14 @@ export async function mockMarket(page: Page): Promise<Market> {
   await page.route("**/api/feed", (r) => r.fulfill({ json: { token: "test" } }));
   await page.route("**/api/names?*", (r) => r.fulfill({ json: { names: { NVDA: "Testbedrijf NV", SPY: "Testfonds" } } }));
   await page.route("**/api/search?*", (r) => r.fulfill({ json: { hits: /testb/i.test(r.request().url()) ? [{ symbol: "NVDA", name: "Testbedrijf NV", type: "Common Stock" }] : [] } }));
+  const story = (id: number, title: string, minutes: number, source: string) =>
+    ({ id: `t${id}`, time: NOW - minutes * 60_000, title, summary: "<b>geen html</b>", source, url: `https://example.com/${id}`, lang: id % 2 ? "en" : "nl", symbols: [] });
+  await page.route("**/api/news", (r) => r.fulfill({ json: { problems: ["Testbron ligt eruit."], items: [
+    story(1, "Testbedrijf stijgt na sterke testcijfers", 5, "Bron A"), story(2, "Testbedrijf stijgt na sterke testcijfers vandaag", 3, "Bron B"), story(3, "Heel ander bericht over olie", 90, "Bron A")] } }));
+  await page.route("**/api/news/*", (r) => r.fulfill({ json: { problems: [], items: [{ ...story(9, "Bericht over een aandeel", 9, "Bron C"), url: "javascript:alert(1)" }] } }));
+  await page.route("**/api/earnings", (r) => r.fulfill({ json: { fetchedAt: NOW, dates: [
+    { symbol: "ZZZ", date: "2027-01-13", hour: "na", epsEstimate: 1, revenueEstimate: 9e9, quarter: 4, year: 2026 }, { symbol: "NVDA", date: "2027-01-14", hour: "voor", epsEstimate: 2, revenueEstimate: 1e9, quarter: 4, year: 2026 }] } }));
+  await page.route("**/api/company/*/statements", (r) => r.fulfill({ json: { currency: "USD", url: "https://www.sec.gov/", source: "Test", fetchedAt: NOW, quarters: [], years: [2024, 2025, 2026].map((y, i) => ({ start: `${y}-01-01`, end: `${y}-12-31`, filed: `${y + 1}-02-01`, revenue: 1e9 * (i + 1), netIncome: 1e8 * (i - 1) })) } }));
   await page.route("**/api/quotes?*", (r) => {
     const symbols = new URL(r.request().url()).searchParams.get("symbols")!.split(",").filter((s) => PRICE[s]);
     const quotes = symbols.map((symbol) => {

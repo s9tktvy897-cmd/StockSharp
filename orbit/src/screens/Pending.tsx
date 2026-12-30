@@ -3,11 +3,6 @@ import type { Screen } from "../lib/commands";
 import { SCREENS } from "../state/view";
 
 const TEXT: Partial<Record<Screen, string>> = {
-  heatmap: "Hier komt de kaart van de markt, per sector en naar beurswaarde.",
-  sectoren: "Hier komt de ranglijst van de 11 Amerikaanse sectoren.",
-  nieuws: "Hier komen algemeen nieuws, nieuws per aandeel en nieuws over je watchlist.",
-  agenda: "Hier komen economische cijfers en kwartaalcijfers.",
-  screener: "Hier komen de filters en de grootste stijgers en dalers.",
   radar: "Hier komt wat er vandaag opvalt in je watchlist en de markt.",
 };
 

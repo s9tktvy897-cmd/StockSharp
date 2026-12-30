@@ -4,14 +4,14 @@ import { ApiError } from "../http.ts";
 const resting = new Map<string, { until: number; wait: number }>();
 export const resetRest = (): void => resting.clear();
 
-export async function getJson<T>(source: string, url: string | URL, headers: Record<string, string> = {}): Promise<T> {
+export async function getText(source: string, url: string | URL, headers: Record<string, string> = {}, timeout = 12_000): Promise<string> {
   const rest = resting.get(source);
   if (rest && rest.until > Date.now())
     throw new ApiError(429, "SOURCE_LIMIT", `${source} heeft de limiet bereikt. Even geduld.`, Math.ceil((rest.until - Date.now()) / 1000));
 
   let response: Response;
   try {
-    response = await fetch(url, { headers: { accept: "application/json", ...headers }, signal: AbortSignal.timeout(12_000) });
+    response = await fetch(url, { headers: { accept: "*/*", ...headers }, signal: AbortSignal.timeout(timeout) });
   } catch {
     // The address holds no key, but the error text of fetch could, so it is not passed on.
     throw new ApiError(502, "SOURCE_DOWN", `${source} is nu niet bereikbaar.`);
@@ -27,7 +27,16 @@ export async function getJson<T>(source: string, url: string | URL, headers: Rec
   if (!response.ok) throw new ApiError(502, "SOURCE_ERROR", `${source} gaf een fout (${response.status}).`);
   resting.delete(source);
   try {
-    return (await response.json()) as T;
+    return await response.text();
+  } catch {
+    throw new ApiError(502, "SOURCE_DOWN", `De verbinding met ${source} viel weg.`);
+  }
+}
+
+export async function getJson<T>(source: string, url: string | URL, headers: Record<string, string> = {}, timeout?: number): Promise<T> {
+  const text = await getText(source, url, { accept: "application/json", ...headers }, timeout);
+  try {
+    return JSON.parse(text) as T;
   } catch {
     throw new ApiError(502, "SOURCE_ERROR", `${source} gaf een onleesbaar antwoord.`);
   }

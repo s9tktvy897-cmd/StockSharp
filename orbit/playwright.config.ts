@@ -22,6 +22,8 @@ export default defineConfig({
       PORT: String(PORT),
       ORBIT_BLOBS_DIR: mkdtempSync(join(tmpdir(), "orbit-e2e-")),
       ORBIT_PASSWORD_HASH: `scrypt:16384:8:1:${salt.toString("base64url")}:${hash.toString("base64url")}`,
+      // Never a real source in a test, also when there is an .env file.
+      FINNHUB_API_KEY: "", ALPACA_API_KEY_ID: "", ALPACA_API_SECRET_KEY: "", SEC_CONTACT: "",
       ORBIT_SESSION_SECRET: randomBytes(32).toString("base64url"),
     },
   },

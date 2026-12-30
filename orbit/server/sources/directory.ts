@@ -1,15 +1,12 @@
-import { getStore } from "@netlify/blobs";
 import type { SearchHit } from "../../shared/market.ts";
 import { SYMBOL } from "../../shared/market.ts";
-import { cached } from "../cache.ts";
+import { blobCached } from "../blobcache.ts";
 import { finnhub } from "./finnhub.ts";
 
 /** NYSE, Nasdaq, NYSE Arca, NYSE American and Cboe. Over-the-counter shares are left out on purpose. */
 const US_EXCHANGES = new Set(["XNYS", "XNAS", "ARCX", "XASE", "BATS"]);
 type RawSymbol = { symbol?: string; description?: string; mic?: string; type?: string };
 export type Listing = [symbol: string, name: string, type: string];
-type Directory = { at: number; list: Listing[] };
-const WEEK = 7 * 86_400_000;
 
 const tidyName = (name: string): string =>
   name.toLowerCase().replace(/(^|[\s\-/&.(])([a-z])/g, (_, before: string, letter: string) => before + letter.toUpperCase())
@@ -21,19 +18,8 @@ export function toListings(raw: readonly RawSymbol[]): Listing[] {
 }
 
 /** All US listings. The source sends several megabytes, so the short version is kept for a week. */
-export const directory = (): Promise<Listing[]> => cached("directory", 6 * 3_600_000, async () => {
-  const store = getStore({ name: "orbit-cache" });
-  const saved = (await store.get("directory-v1", { type: "json" }).catch(() => null)) as Directory | null;
-  if (saved && Date.now() - saved.at < WEEK) return saved.list;
-  try {
-    const list = toListings(await finnhub<RawSymbol[]>("/stock/symbol", { exchange: "US" }));
-    if (list.length > 0) await store.setJSON("directory-v1", { at: Date.now(), list } satisfies Directory);
-    return list;
-  } catch (error) {
-    if (saved) return saved.list;
-    throw error;
-  }
-});
+export const directory = (): Promise<Listing[]> => blobCached("directory-v1", 7 * 86_400_000, async () =>
+  toListings(await finnhub<RawSymbol[]>("/stock/symbol", { exchange: "US" })));
 
 /** Exact symbol first, then symbols that start with the text, then names. */
 export function searchListings(list: readonly Listing[], query: string): SearchHit[] {

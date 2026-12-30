@@ -1,3 +1,4 @@
+import { type ComponentType, useEffect, useRef } from "react";
 import { useNames } from "../api/market";
 import type { Tab } from "../lib/commands";
 import { dateTime, direction, pct, price, signed, time } from "../lib/format";
@@ -7,6 +8,7 @@ import { useView } from "../state/view";
 import { Message } from "./Panel";
 import { StatusBadge } from "./StatusBadge";
 import { useFeed } from "../state/feed";
+import { AnalystTab, Figures, Overview, StockNews } from "./tabs";
 
 export const TABS: readonly { id: Tab; label: string }[] = [
   { id: "overzicht", label: "Overzicht" },
@@ -66,10 +68,22 @@ export function QuoteHead({ symbol }: { symbol: string }) {
   );
 }
 
+const TAB_VIEWS: Partial<Record<Tab, ComponentType<{ symbol: string }>>> = { overzicht: Overview, nieuws: StockNews, cijfers: Figures, analisten: AnalystTab };
+function TabView({ tab, symbol }: { tab: Tab; symbol: string }) {
+  const View = TAB_VIEWS[tab]!;
+  return <View symbol={symbol} />;
+}
+
 export function Detail() {
-  const { symbol, tab } = useView();
+  const { symbol, tab, showTab } = useView();
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!showTab) return;
+    useView.setState({ showTab: false });
+    if (matchMedia("(max-width: 760px)").matches) box.current?.scrollIntoView();
+  }, [showTab]);
   return (
-    <div className="detail">
+    <div className="detail" ref={box}>
       <div className="watch-tabs" role="tablist" aria-label={`Gegevens over ${symbol}`}>
         {TABS.map((t) => (
           <button key={t.id} type="button" role="tab" aria-selected={t.id === tab} onClick={() => useView.setState({ tab: t.id })}>
@@ -78,7 +92,7 @@ export function Detail() {
         ))}
       </div>
       <div className="detail-body" role="tabpanel">
-        {tab === "notities" ? (
+        {TAB_VIEWS[tab] ? <TabView key={`${tab}/${symbol}`} tab={tab} symbol={symbol} /> : tab === "notities" ? (
           <Notes key={symbol} symbol={symbol} />
         ) : (
           <Message title="Databron nog niet aangesloten">

@@ -168,7 +168,7 @@ export const LiveChart = memo(function LiveChart({ symbol, compare = null, confi
       )}
       <div className="chart-box">
         {!ready && (main.isPending ? <Loading label="Koershistorie laden" /> : main.error ? (
-          <Message title="De grafiek kan niet laden" action={<button className="btn" onClick={() => void main.refetch()}>Opnieuw proberen</button>}>{main.error.message}</Message>
+          <Message title="De grafiek kan niet laden" action={<button className="btn" onClick={() => void main.refetch()}>Opnieuw proberen</button>}>{main.error.message} De Pro-grafiek van TradingView, op het scherm Grafieken, werkt wel.</Message>
         ) : (
           <Message title={`Geen koershistorie voor ${symbol}`}>De bron kent dit symbool niet, of heeft er voor dit tijdvak geen handel van.</Message>
         ))}

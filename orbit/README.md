@@ -8,9 +8,9 @@ nergens orders plaatsen en geeft geen koop- of verkoopadvies.
 | Fase | Stand |
 |---|---|
 | 1. Basis | Klaar, maar nog niet live op Netlify: daar is jouw account voor nodig |
-| 2. Kern | Klaar en getest met nagebootste antwoorden. Met echte koersen nog niet: daar zijn jouw sleutels voor nodig |
-| 3. Nieuws en bedrijf | Nog niet begonnen |
-| 4. Markt | Nog niet begonnen |
+| 2. Kern | Klaar. Koersen, namen en zoeken getest met de echte bron. Eigen grafiek en live verbinding alleen nog met nagebootste antwoorden |
+| 3. Nieuws en bedrijf | Klaar en getest met de echte bronnen |
+| 4. Markt | Klaar en getest met de echte bronnen |
 | 5. Diepgang | Rekenregels voor VWAP, volumeprofiel en soorten insidertransacties klaar en getest. Geen scherm en geen data |
 | 6. Persoonlijk | Notities, synchronisatie en het invoeren van transacties en alerts klaar. Alerts gaan af op live koersen. Waarde en resultaat in dollar klaar, in euro nog niet |
 | 7. Wereldbol en afwerking | Bol met beurzen en dag en nacht klaar, telefoonontwerp en icoon klaar. Nieuws op de bol ontbreekt |
@@ -58,6 +58,11 @@ Alle sleutels zijn gratis. Zet ze nooit in een bestand dat naar GitHub gaat.
    zie je maar één keer.
 3. Zet ze in Netlify als `ALPACA_API_KEY_ID` en `ALPACA_API_SECRET_KEY`.
 
+**SEC** (jaar- en kwartaalcijfers, bestuurders en fondsen)
+
+De Amerikaanse toezichthouder vraagt geen sleutel, wel een contactadres. Zet een e-mailadres in Netlify als
+`SEC_CONTACT`. Het gaat met elk verzoek mee naar sec.gov, en nergens anders heen.
+
 Start daarna een nieuwe deploy en kies in de app **Instellingen** en **Verbindingen testen**.
 
 ## Beveiliging
@@ -73,6 +78,11 @@ Start daarna een nieuwe deploy en kies in de app **Instellingen** en **Verbindin
   Wie op jouw ingelogde apparaat meekijkt, kan hem zien. De sleutel geeft alleen toegang tot koersen, en je kunt hem
   bij Finnhub vervangen. De sleutels van Alpaca verlaten de server nooit.
 - De Content Security Policy in `netlify.toml` staat alleen eigen bestanden toe. Nieuwe bronnen komen er één voor één bij.
+- **De widgets van TradingView** draaien op een aparte pagina in een kader. De heatmap en de economische kalender kunnen
+  niet bij de app. De Pro-grafiek, de screener, de hotlists en de bedrijfscijfers blijven leeg zonder toegang tot hun
+  eigen opslag. Daardoor kan het script van TradingView daar technisch ook bij de app. Dat script laadt alleen zolang
+  je zo'n onderdeel open hebt. Vertrouw je dat niet, gebruik die onderdelen dan niet.
+- Tekst uit nieuwsbronnen wordt nooit als opmaak ingevoegd, en alleen `https`-links zijn aan te klikken.
 - Een kopie van je gegevens staat op je apparaat, zodat de app snel start. Uitloggen wist die kopie.
 
 ## Synchronisatie
@@ -89,8 +99,12 @@ het apparaat dat als laatste opslaat.
 - Er zijn hooguit 50 live aandelen tegelijk. Wat op het scherm staat, gaat voor.
 - De grafiek gebruikt data van alle beurzen tot 15 minuten geleden. Het laatste stuk komt van één beurs (IEX), dus het
   volume is daar te laag. De grafiek zegt dat met `IEX-SCHATTING`.
+- TradingView is vertraagd (meestal 15 minuten) en in het Engels: de widgets negeren de taal Nederlands. De Pro-grafiek
+  onthoudt je tekeningen niet.
+- Koersdoelen staan alleen in de grafiek en op de site van TradingView. Losse doelen per bank vragen een betaalde bron.
+- Cijfers van de SEC: het vierde kwartaal is berekend als jaar min drie kwartalen. Buitenlandse bedrijven leveren vaak
+  alleen jaarcijfers, ETF's meestal niets.
 - Namen en zoekresultaten worden één keer per week ververst.
-
 - Alerts werken alleen zolang de app open is.
 - Feestdagen worden berekend. Eenmalige sluitingen, zoals een dag van rouw, staan er niet in.
   - New York is vergeleken met de gepubliceerde kalender van 2026 tot en met 2028.

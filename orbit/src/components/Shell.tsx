@@ -16,6 +16,11 @@ import { stepWatchlist } from "./Watchlist";
 import { Terminal } from "../screens/Terminal";
 
 const Charts = lazy(() => import("../screens/Charts"));
+const News = lazy(() => import("../screens/News"));
+const Heatmap = lazy(() => import("../screens/Heatmap"));
+const Sectors = lazy(() => import("../screens/Sectors"));
+const Agenda = lazy(() => import("../screens/Agenda"));
+const Screener = lazy(() => import("../screens/Screener"));
 const Portfolio = lazy(() => import("../screens/Portfolio"));
 const Alerts = lazy(() => import("../screens/Alerts"));
 const World = lazy(() => import("../screens/World"));
@@ -89,6 +94,11 @@ function Screen({ onLogout }: { onLogout: () => Promise<void> }) {
   switch (screen) {
     case "terminal": return <Terminal />;
     case "grafieken": return <Charts />;
+    case "nieuws": return <News />;
+    case "heatmap": return <Heatmap />;
+    case "sectoren": return <Sectors />;
+    case "agenda": return <Agenda />;
+    case "screener": return <Screener />;
     case "portefeuille": return <Portfolio />;
     case "alerts": return <Alerts />;
     case "wereld": return <World />;

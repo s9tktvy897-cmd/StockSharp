@@ -1,7 +1,9 @@
 import { useMemo } from "react";
-import { direction, pct, price } from "../lib/format";
+import { useGeneralNews } from "../api/company";
+import { direction, pct, price, time } from "../lib/format";
 import { changePctOf, useQuote } from "../state/quotes";
 import { useUser } from "../state/user";
+import { External } from "./External";
 import { useView } from "../state/view";
 
 function Item({ symbol, hidden }: { symbol: string; hidden: boolean }) {
@@ -15,6 +17,14 @@ function Item({ symbol, hidden }: { symbol: string; hidden: boolean }) {
   );
 }
 
+/** The latest general headline. */
+function Headline() {
+  const { data, error } = useGeneralNews();
+  const item = data?.items[0];
+  if (!item) return error ? <p className="headline"><span>{error.message}</span></p> : null;
+  return <p className="headline"><b>{time(item.time)}</b> <External href={item.url}>{item.title}</External> <span>{item.source}</span></p>;
+}
+
 /** The user's own symbols, passing by at the bottom. Pauses under the mouse. */
 export function Tape() {
   const lists = useUser((s) => s.data.watchlists);
@@ -24,8 +34,11 @@ export function Tape() {
   if (symbols.length === 0) return null;
   const strip = (hidden: boolean) => <div aria-hidden={hidden || undefined}>{symbols.map((s) => <Item key={s} symbol={s} hidden={hidden} />)}</div>;
   return (
+    <div className="bottom">
+      <Headline />
     <div className="tape" role="region" aria-label="Tickertape">
       <div className="tape-strip" style={{ animationDuration: `${symbols.length * 5}s` }}>{strip(false)}{strip(true)}</div>
+    </div>
     </div>
   );
 }

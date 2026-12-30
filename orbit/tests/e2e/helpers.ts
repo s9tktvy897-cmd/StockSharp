@@ -9,7 +9,8 @@ export function watch(page: Page): void {
     // The browser itself logs refusals (401, 429) and missing keys (503); that is not a fault in the app.
     if (m.type() === "error" && !/status of (4\d\d|503)/.test(m.text())) problems.push(m.text());
   });
-  page.on("pageerror", (e) => problems.push(e.message));
+  // Playwright blocks service workers with a script of its own, which fails in an isolated widget page.
+  page.on("pageerror", (e) => void (/'serviceWorker' property/.test(e.message) || problems.push(e.message)));
 }
 /** Every test fails when our own code writes an error to the console. */
 export function expectNoProblems(): void {
@@ -18,6 +19,8 @@ export function expectNoProblems(): void {
 }
 export async function login(page: Page, path = "/"): Promise<void> {
   watch(page);
+  // The widgets of TradingView are not ours to test. A route of the page itself goes first.
+  await page.context().route("https://s3.tradingview.com/**", (r) => r.fulfill({ contentType: "text/javascript", body: "" }));
   await page.goto(path);
   await page.getByLabel("Wachtwoord").fill("alleen-voor-de-test");
   await page.getByRole("button", { name: "Inloggen" }).click();

@@ -16,6 +16,8 @@ type View = {
   mobileView: "list" | "chart";
   toasts: Toast[];
   go(screen: Screen): void;
+  /** Someone asked for a tab: on a phone the page scrolls to it once. */
+  showTab: boolean;
   select(symbol: string, options?: { tab?: Tab; screen?: Screen }): void;
   setCompare(symbol: string | null): void;
   toast(text: string, tone?: Toast["tone"]): void;
@@ -49,6 +51,7 @@ function toUrl(screen: Screen, symbol: string): void {
 let toastId = 0;
 export const useView = create<View>((set, get) => ({
   ...fromUrl(),
+  showTab: false,
   compare: null,
   tab: "overzicht",
   activeChart: 0,
@@ -68,7 +71,7 @@ export const useView = create<View>((set, get) => ({
       screen,
       mobileView: "chart",
       ...(symbol !== get().symbol ? { compare: null } : {}),
-      ...(options.tab ? { tab: options.tab } : {}),
+      ...(options.tab ? { tab: options.tab, showTab: true } : {}),
     });
     toUrl(screen, symbol);
   },
