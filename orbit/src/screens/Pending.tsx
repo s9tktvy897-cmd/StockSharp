@@ -3,7 +3,6 @@ import type { Screen } from "../lib/commands";
 import { SCREENS } from "../state/view";
 
 const TEXT: Partial<Record<Screen, string>> = {
-  grafieken: "Hier komen 1, 2 of 4 grafieken naast elkaar.",
   heatmap: "Hier komt de kaart van de markt, per sector en naar beurswaarde.",
   sectoren: "Hier komt de ranglijst van de 11 Amerikaanse sectoren.",
   nieuws: "Hier komen algemeen nieuws, nieuws per aandeel en nieuws over je watchlist.",

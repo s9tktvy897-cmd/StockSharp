@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { type Screen, type Tab, type Timeframe, parseSymbol } from "../lib/commands";
+import { type Screen, type Tab, parseSymbol } from "../lib/commands";
 
 export type Toast = { id: number; text: string; tone: "info" | "error" | "alert" };
 type View = {
@@ -7,8 +7,8 @@ type View = {
   symbol: string;
   compare: string | null;
   tab: Tab;
-  timeframe: Timeframe;
-  vwap: boolean;
+  /** Which chart on the charts screen follows the chosen stock. */
+  activeChart: number;
   listId: string;
   commandOpen: boolean;
   helpOpen: boolean;
@@ -16,7 +16,7 @@ type View = {
   mobileView: "list" | "chart";
   toasts: Toast[];
   go(screen: Screen): void;
-  select(symbol: string, options?: { tab?: Tab; timeframe?: Timeframe; vwap?: boolean; screen?: Screen }): void;
+  select(symbol: string, options?: { tab?: Tab; screen?: Screen }): void;
   setCompare(symbol: string | null): void;
   toast(text: string, tone?: Toast["tone"]): void;
 };
@@ -51,8 +51,7 @@ export const useView = create<View>((set, get) => ({
   ...fromUrl(),
   compare: null,
   tab: "overzicht",
-  timeframe: "1D",
-  vwap: false,
+  activeChart: 0,
   listId: "mijn",
   commandOpen: false,
   helpOpen: false,
@@ -70,8 +69,6 @@ export const useView = create<View>((set, get) => ({
       mobileView: "chart",
       ...(symbol !== get().symbol ? { compare: null } : {}),
       ...(options.tab ? { tab: options.tab } : {}),
-      ...(options.timeframe ? { timeframe: options.timeframe } : {}),
-      ...(options.vwap === undefined ? {} : { vwap: options.vwap }),
     });
     toUrl(screen, symbol);
   },

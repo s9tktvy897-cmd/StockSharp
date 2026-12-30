@@ -1,10 +1,12 @@
+import { useNames } from "../api/market";
 import type { Tab } from "../lib/commands";
 import { dateTime, direction, pct, price, signed, time } from "../lib/format";
 import { changeOf, changePctOf, useQuote } from "../state/quotes";
 import { useUser } from "../state/user";
 import { useView } from "../state/view";
 import { Message } from "./Panel";
-import { StatusBadge } from "./Watchlist";
+import { StatusBadge } from "./StatusBadge";
+import { useFeed } from "../state/feed";
 
 export const TABS: readonly { id: Tab; label: string }[] = [
   { id: "overzicht", label: "Overzicht" },
@@ -38,24 +40,26 @@ function Notes({ symbol }: { symbol: string }) {
   );
 }
 
-export function QuoteHead() {
-  const symbol = useView((s) => s.symbol);
+export function QuoteHead({ symbol }: { symbol: string }) {
   const quote = useQuote(symbol);
+  const name = useNames([symbol])[symbol];
+  const problem = useFeed((s) => s.problem);
   const change = changeOf(quote);
   return (
     <div className="quote-head">
       <strong className="quote-symbol">{symbol}</strong>
+      {name && <span className="quote-name">{name}</span>}
       {quote ? (
         <>
           <span className="quote-last">{price(quote.last)}</span>
           <span className="quote-change" data-dir={direction(change)}>{signed(change)} ({pct(changePctOf(quote))})</span>
-          <StatusBadge quote={quote} />
+          <StatusBadge symbol={symbol} quote={quote} />
           <span className="quote-time">{time(quote.time, true)}</span>
         </>
       ) : (
         <>
-          <StatusBadge quote={undefined} />
-          <span className="quote-none">Nog geen koers ontvangen</span>
+          <StatusBadge symbol={symbol} quote={undefined} />
+          <span className="quote-none">{problem ?? "Nog geen koers ontvangen"}</span>
         </>
       )}
     </div>

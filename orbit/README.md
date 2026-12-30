@@ -8,11 +8,11 @@ nergens orders plaatsen en geeft geen koop- of verkoopadvies.
 | Fase | Stand |
 |---|---|
 | 1. Basis | Klaar, maar nog niet live op Netlify: daar is jouw account voor nodig |
-| 2. Kern | Watchlist, commandobalk en sneltoetsen klaar. Koersen en grafiek wachten op de databron |
+| 2. Kern | Klaar en getest met nagebootste antwoorden. Met echte koersen nog niet: daar zijn jouw sleutels voor nodig |
 | 3. Nieuws en bedrijf | Nog niet begonnen |
 | 4. Markt | Nog niet begonnen |
 | 5. Diepgang | Rekenregels voor VWAP, volumeprofiel en soorten insidertransacties klaar en getest. Geen scherm en geen data |
-| 6. Persoonlijk | Notities, synchronisatie en het invoeren van transacties en alerts klaar. Actuele waarde en het afgaan van alerts wachten op koersen |
+| 6. Persoonlijk | Notities, synchronisatie en het invoeren van transacties en alerts klaar. Alerts gaan af op live koersen. Waarde en resultaat in dollar klaar, in euro nog niet |
 | 7. Wereldbol en afwerking | Bol met beurzen en dag en nacht klaar, telefoonontwerp en icoon klaar. Nieuws op de bol ontbreekt |
 | 8. Eindcontrole | Nog niet begonnen |
 
@@ -40,6 +40,26 @@ Bijwerken gaat daarna vanzelf bij elke wijziging in de gekozen branch.
 
 **Op je iPhone:** open de site in Safari, tik op Deel en kies **Zet op beginscherm**.
 
+## Sleutels aanvragen
+
+Alle sleutels zijn gratis. Zet ze nooit in een bestand dat naar GitHub gaat.
+
+**Finnhub** (live koersen, namen, nieuws en cijfers)
+
+1. Ga naar <https://finnhub.io/register> en maak een account.
+2. Kopieer je **API key** van het dashboard.
+3. Zet hem in Netlify als `FINNHUB_API_KEY`.
+
+**Alpaca** (koershistorie voor de grafiek)
+
+1. Ga naar <https://alpaca.markets> en maak een account. Een oefenaccount (*Paper Trading*) is genoeg; je hoeft
+   geen geld te storten.
+2. Kies in het oefenaccount **API Keys** en maak een sleutel. Je krijgt een *Key ID* en een *Secret Key*. De tweede
+   zie je maar één keer.
+3. Zet ze in Netlify als `ALPACA_API_KEY_ID` en `ALPACA_API_SECRET_KEY`.
+
+Start daarna een nieuwe deploy en kies in de app **Instellingen** en **Verbindingen testen**.
+
 ## Beveiliging
 
 - Het wachtwoord staat alleen als scrypt-hash op de server.
@@ -48,6 +68,10 @@ Bijwerken gaat daarna vanzelf bij elke wijziging in de gekozen branch.
 - Na 5 mislukte pogingen in een kwartier wordt een adres geblokkeerd. Netlify begrenst ook het aantal per minuut.
 - Elke functie behalve inloggen weigert verzoeken zonder sessie. Een test controleert dat voor elk bestand
   in `netlify/functions`, dus ook voor nieuwe.
+- **De sleutel van Finnhub komt in je browser.** De live verbinding van Finnhub accepteert de sleutel alleen in het
+  adres, dus je browser moet hem kennen. Je krijgt hem alleen na inloggen, en hij blijft alleen in het geheugen.
+  Wie op jouw ingelogde apparaat meekijkt, kan hem zien. De sleutel geeft alleen toegang tot koersen, en je kunt hem
+  bij Finnhub vervangen. De sleutels van Alpaca verlaten de server nooit.
 - De Content Security Policy in `netlify.toml` staat alleen eigen bestanden toe. Nieuwe bronnen komen er één voor één bij.
 - Een kopie van je gegevens staat op je apparaat, zodat de app snel start. Uitloggen wist die kopie.
 
@@ -58,6 +82,14 @@ verschillende dingen, dan blijven beide wijzigingen bewaard. Wijzig je op beide 
 het apparaat dat als laatste opslaat.
 
 ## Bekende beperkingen
+
+- De gratis sleutel van Finnhub staat één live verbinding tegelijk toe. Is de app op je laptop én je telefoon open,
+  dan krijgt één van de twee geen live koersen. Die vraagt de koersen dan steeds opnieuw op. Een telefoon die 20
+  seconden niet in beeld is, geeft de verbinding terug.
+- Er zijn hooguit 50 live aandelen tegelijk. Wat op het scherm staat, gaat voor.
+- De grafiek gebruikt data van alle beurzen tot 15 minuten geleden. Het laatste stuk komt van één beurs (IEX), dus het
+  volume is daar te laag. De grafiek zegt dat met `IEX-SCHATTING`.
+- Namen en zoekresultaten worden één keer per week ververst.
 
 - Alerts werken alleen zolang de app open is.
 - Feestdagen worden berekend. Eenmalige sluitingen, zoals een dag van rouw, staan er niet in.

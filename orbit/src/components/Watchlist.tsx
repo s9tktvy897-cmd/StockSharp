@@ -1,4 +1,5 @@
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { useNames } from "../api/market";
 import { parseSymbol } from "../lib/commands";
 import { direction, pct, price, signed, time } from "../lib/format";
 import { type Quote, changeOf, changePctOf, getQuote, useQuote } from "../state/quotes";
@@ -6,6 +7,7 @@ import { newId, useUser } from "../state/user";
 import { useView } from "../state/view";
 import { addToList } from "./actions";
 import { Message } from "./Panel";
+import { StatusBadge } from "./StatusBadge";
 
 type SortKey = "symbol" | "last" | "change" | "pct";
 const SORTERS: Record<SortKey, (symbol: string) => string | number | null> = {
@@ -47,17 +49,8 @@ function useFlash(quote: Quote | undefined) {
   return ref;
 }
 
-export function StatusBadge({ quote }: { quote: Quote | undefined }) {
-  const status = quote?.status ?? "OFFLINE";
-  return (
-    <span className="status" data-status={status} title={quote ? `Bron: ${quote.source}` : "Er is nog geen koers ontvangen"}>
-      {status}
-    </span>
-  );
-}
-
-function Row({ symbol, selected, onSelect, onRemove, onDrop }: {
-  symbol: string; selected: boolean; onSelect(): void; onRemove(): void; onDrop(from: string): void;
+function Row({ symbol, name, selected, onSelect, onRemove, onDrop }: {
+  symbol: string; name: string | undefined; selected: boolean; onSelect(): void; onRemove(): void; onDrop(from: string): void;
 }) {
   const quote = useQuote(symbol);
   const flash = useFlash(quote);
@@ -79,14 +72,15 @@ function Row({ symbol, selected, onSelect, onRemove, onDrop }: {
         if (from && from !== symbol) onDrop(from);
       }}
     >
-      <th scope="row"><button type="button">{symbol}</button></th>
+      <th scope="row" title={name}><button type="button">{symbol}</button>{name && <small className="cell-under">{name}</small>}</th>
+      <td className="wide cell-name">{name ?? "–"}</td>
       <td ref={flash}>{price(quote?.last)}</td>
       <td data-dir={direction(change)}>{signed(change)}</td>
       <td data-dir={direction(change)}>{pct(changePctOf(quote))}</td>
       <td className="wide">{price(quote?.high)}</td>
       <td className="wide">{price(quote?.low)}</td>
       <td className="wide">{quote ? time(quote.time, true) : "–"}</td>
-      <td className="cell-status"><StatusBadge quote={quote} /></td>
+      <td className="cell-status"><StatusBadge symbol={symbol} quote={quote} /></td>
       <td className="cell-remove">
         <button className="icon-btn" type="button" aria-label={`${symbol} verwijderen`} onClick={(e) => { e.stopPropagation(); onRemove(); }}>
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.500 4.500l7 7M11.500 4.500l-7 7" /></svg>
@@ -103,6 +97,7 @@ export function Watchlist() {
   const [sort, setSort] = useState<{ key: SortKey; down: boolean } | null>(null);
   const [adding, setAdding] = useState("");
   const [editing, setEditing] = useState(false);
+  const names = useNames(lists.flatMap(([, l]) => l.symbols));
   const active = lists.find(([id]) => id === listId) ?? lists[0];
 
   useEffect(() => {
@@ -185,6 +180,7 @@ export function Watchlist() {
           <thead>
             <tr>
               {head("symbol", "Symbool")}
+              <th scope="col" className="wide cell-name">Naam</th>
               {head("last", "Laatste")}
               {head("change", "Verschil")}
               {head("pct", "%")}
@@ -200,6 +196,7 @@ export function Watchlist() {
               <Row
                 key={s}
                 symbol={s}
+                name={names[s]}
                 selected={s === symbol}
                 onSelect={() => select(s)}
                 onRemove={() => change(list.symbols.filter((x) => x !== s))}

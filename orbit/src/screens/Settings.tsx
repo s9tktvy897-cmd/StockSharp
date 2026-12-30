@@ -4,7 +4,16 @@ import { dateTime } from "../lib/format";
 import { api } from "../api/client";
 import { BRAND } from "../config/brand";
 import { SECTION_NAMES, type UserData, useUser } from "../state/user";
+import { beep, soundOn } from "../state/alertEngine";
+import { useFeed } from "../state/feed";
 import { useView } from "../state/view";
+
+const SOURCES: readonly [id: string, label: string, path: string][] = [
+  ["server", "Eigen server", "/session"],
+  ["finnhub", "Finnhub (koersen)", "/test/finnhub"],
+  ["alpaca", "Alpaca (koershistorie)", "/test/alpaca"],
+];
+const FEED = { uit: "staat uit", verbinden: "bezig met verbinden", live: "werkt", wacht: "verbroken, ik probeer het opnieuw", geweigerd: "wordt steeds verbroken, waarschijnlijk is de app ook op een ander apparaat open" } as const;
 
 type Backup = { app: "orbit-backup"; version: 1; createdAt: number; data: UserData };
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -20,7 +29,9 @@ export default function Settings({ onLogout }: { onLogout: () => Promise<void> }
   const file = useRef<HTMLInputElement>(null);
   const { toast } = useView();
   const { sync, syncError, update } = useUser();
-  const [server, setServer] = useState<string | null>(null);
+  const [results, setResults] = useState<Record<string, string>>({});
+  const { feed } = useFeed();
+  const sound = soundOn();
 
   const exportAll = () => {
     const backup: Backup = { app: "orbit-backup", version: 1, createdAt: Date.now(), data: useUser.getState().data };
@@ -45,14 +56,12 @@ export default function Settings({ onLogout }: { onLogout: () => Promise<void> }
     }
   };
   const test = async () => {
-    setServer("Bezig…");
-    const start = performance.now();
-    try {
-      await api("/session");
-      setServer(`Werkt (${Math.round(performance.now() - start)} ms)`);
-    } catch (e) {
-      setServer((e as Error).message);
-    }
+    setResults(Object.fromEntries(SOURCES.map(([id]) => [id, "Bezig…"])));
+    await Promise.all(SOURCES.map(async ([id, , path]) => {
+      const start = performance.now();
+      const text = await api(path).then(() => `Werkt (${Math.round(performance.now() - start)} ms)`, (e: Error) => e.message);
+      setResults((r) => ({ ...r, [id]: text }));
+    }));
   };
 
   return (
@@ -61,9 +70,9 @@ export default function Settings({ onLogout }: { onLogout: () => Promise<void> }
         <div className="settings">
           <section>
             <h3>Verbinding</h3>
-            <p>Eigen server: <b>{server ?? "nog niet getest"}</b></p>
+            <p>{SOURCES.map(([id, label]) => <span key={id} className="line">{label}: <b>{results[id] ?? "nog niet getest"}</b></span>)}<span className="line">Live verbinding: <b>{FEED[feed]}</b></span></p>
             <p>Opslag: <b>{syncError ?? { laden: "laden", bewaard: "alles is bewaard", bezig: "bezig met bewaren", wacht: "wacht op verbinding" }[sync]}</b></p>
-            <button className="btn" onClick={() => void test()}>Verbinding testen</button>
+            <button className="btn" onClick={() => void test()}>Verbindingen testen</button>
           </section>
           <section>
             <h3>Back-up</h3>
@@ -76,6 +85,12 @@ export default function Settings({ onLogout }: { onLogout: () => Promise<void> }
             <h3>Indeling</h3>
             <p>Zet de panelen en kolombreedtes van de terminal terug naar het begin.</p>
             <button className="btn" onClick={() => { update("layout", ({ terminal: _old, ...rest }) => rest); toast("De indeling is hersteld."); }}>Indeling herstellen</button>
+          </section>
+          <section>
+            <h3>Geluid</h3>
+            <p>Een korte toon als een alert afgaat. In Safari werkt geluid pas nadat je een keer in de app hebt getikt.</p>
+            <button className="btn" aria-pressed={sound} onClick={() => { update("layout", (all) => ({ ...all, geluid: !sound })); if (!sound) beep(); }}>{sound ? "Geluid uitzetten" : "Geluid aanzetten"}</button>
+            {sound && <button className="btn" onClick={beep}>Geluid testen</button>}
           </section>
           <section>
             <h3>Account</h3>

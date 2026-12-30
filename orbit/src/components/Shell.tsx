@@ -1,6 +1,8 @@
 import { Suspense, lazy, useEffect } from "react";
 import { BRAND } from "../config/brand";
 import { HELP } from "../lib/commands";
+import type { FeedState } from "../lib/liveSocket";
+import { useFeed } from "../state/feed";
 import { useUser } from "../state/user";
 import { SCREENS, useView } from "../state/view";
 import { ClockStrip } from "./Clocks";
@@ -9,9 +11,11 @@ import { Dialog } from "./Dialog";
 import { Mark } from "./Mark";
 import { MobileNav } from "./MobileNav";
 import { Guard, Loading } from "./Panel";
+import { Tape } from "./Tape";
 import { stepWatchlist } from "./Watchlist";
 import { Terminal } from "../screens/Terminal";
 
+const Charts = lazy(() => import("../screens/Charts"));
 const Portfolio = lazy(() => import("../screens/Portfolio"));
 const Alerts = lazy(() => import("../screens/Alerts"));
 const World = lazy(() => import("../screens/World"));
@@ -63,10 +67,28 @@ function SyncState() {
   );
 }
 
+const FEED_TEXT: Record<FeedState, string> = {
+  uit: "Live uit", verbinden: "Verbinden", live: "Live", wacht: "Geen live koersen", geweigerd: "Geen live koersen",
+};
+function FeedStatus() {
+  const { feed, perSecond, problem } = useFeed();
+  const reason = problem ?? {
+    uit: "De live verbinding staat uit.", verbinden: "Bezig met verbinden.", live: "Koersen komen live binnen.",
+    wacht: "Ik probeer het zo opnieuw. Tot die tijd vraag ik de koersen steeds opnieuw op.",
+    geweigerd: "De verbinding wordt steeds verbroken. Waarschijnlijk is de app ook op een ander apparaat open: de gratis sleutel staat één live verbinding toe.",
+  }[feed];
+  return (
+    <span className="sync feed" data-state={feed === "live" ? "bewaard" : feed === "verbinden" ? "laden" : "wacht"} title={reason} role="status">
+      {FEED_TEXT[feed]}{feed === "live" && <small aria-hidden="true"> {perSecond}/s</small>}
+    </span>
+  );
+}
+
 function Screen({ onLogout }: { onLogout: () => Promise<void> }) {
   const screen = useView((s) => s.screen);
   switch (screen) {
     case "terminal": return <Terminal />;
+    case "grafieken": return <Charts />;
     case "portefeuille": return <Portfolio />;
     case "alerts": return <Alerts />;
     case "wereld": return <World />;
@@ -91,6 +113,7 @@ export function Shell({ onLogout }: { onLogout: () => Promise<void> }) {
           {BRAND.name}
         </a>
         <CommandBar />
+        <FeedStatus />
         <SyncState />
       </header>
       <ClockStrip />
@@ -110,6 +133,7 @@ export function Shell({ onLogout }: { onLogout: () => Promise<void> }) {
           </Suspense>
         </Guard>
       </main>
+      <Tape />
       <MobileNav />
       <div className="toasts" role="status" aria-live="polite">
         {toasts.map((t) => (

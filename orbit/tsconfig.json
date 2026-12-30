@@ -17,5 +17,5 @@
     "allowImportingTsExtensions": true,
     "types": ["node", "vite/client"]
   },
-  "include": ["src", "server", "netlify", "tests", "vite.config.ts", "playwright.config.ts"]
+  "include": ["src", "server", "shared", "netlify", "tests", "vite.config.ts", "playwright.config.ts"]
 }

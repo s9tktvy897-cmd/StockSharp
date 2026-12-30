@@ -2,6 +2,7 @@ import type { Command } from "../lib/commands";
 import { num, price } from "../lib/format";
 import type { Alert } from "../lib/alerts";
 import { newId, useUser } from "../state/user";
+import { setTimeframe, showVwap } from "../state/charts";
 import { useView } from "../state/view";
 
 export function describeAlert(alert: Pick<Alert, "rule" | "level">): string {
@@ -36,9 +37,9 @@ export function execute(command: Command): string | null {
   const screen = view.screen === "grafieken" ? "grafieken" : "terminal";
   switch (command.kind) {
     case "symbol": view.select(command.symbol, { screen }); break;
-    case "timeframe": view.select(command.symbol, { timeframe: command.timeframe, screen }); break;
+    case "timeframe": view.select(command.symbol, { screen }); setTimeframe(command.timeframe); break;
     case "tab": view.select(command.symbol, { tab: command.tab, screen: "terminal" }); break;
-    case "vwap": view.select(command.symbol, { vwap: true, screen }); break;
+    case "vwap": view.select(command.symbol, { screen }); showVwap(); break;
     case "compare":
       view.select(command.symbols[0], { screen });
       view.setCompare(command.symbols[1]);

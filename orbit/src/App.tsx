@@ -3,6 +3,8 @@ import { useCallback, useEffect, useState } from "react";
 import { RequestError, api, setNoSessionHandler } from "./api/client";
 import { Login } from "./components/Login";
 import { Shell } from "./components/Shell";
+import { startAlerts } from "./state/alertEngine";
+import { startFeed } from "./state/feed";
 import { clearLocal, startSync } from "./state/user";
 
 type Session = { state: "check" } | { state: "out"; problem?: string } | { state: "in" };
@@ -26,7 +28,11 @@ export function App() {
     setNoSessionHandler(() => setSession({ state: "out" }));
     check();
   }, [check]);
-  useEffect(() => (session.state === "in" ? startSync() : undefined), [session.state]);
+  useEffect(() => {
+    if (session.state !== "in") return;
+    const stops = [startSync(), startFeed(), startAlerts()];
+    return () => stops.forEach((stop) => stop());
+  }, [session.state]);
 
   const logout = useCallback(async () => {
     try {

@@ -1,33 +1,7 @@
-import { type Browser, type Page, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { SIZES, type Size, command, expectFits, expectNoProblems, login, open, shoot, watch } from "./helpers";
 
-const SIZES = { laptop: { width: 1440, height: 900 }, tablet: { width: 1024, height: 768 }, telefoon: { width: 390, height: 844 } };
-const problems: string[] = [];
-
-function watch(page: Page): void {
-  page.on("console", (m) => {
-    // The browser itself logs refused logins (401, 403, 429); that is not a fault in the app.
-    if (m.type() === "error" && !/status of 4\d\d/.test(m.text())) problems.push(m.text());
-  });
-  page.on("pageerror", (e) => problems.push(e.message));
-}
-async function login(page: Page, path = "/"): Promise<void> {
-  watch(page);
-  await page.goto(path);
-  await page.getByLabel("Wachtwoord").fill("alleen-voor-de-test");
-  await page.getByRole("button", { name: "Inloggen" }).click();
-  await expect(page.getByLabel("Commando of symbool")).toBeVisible();
-}
-const open = async (browser: Browser, size: keyof typeof SIZES = "laptop") => {
-  const context = await browser.newContext({ viewport: SIZES[size], hasTouch: size === "telefoon", isMobile: size === "telefoon", locale: "nl-NL" });
-  return context.newPage();
-};
-const command = async (page: Page, text: string) => {
-  await page.getByLabel("Commando of symbool").fill(text);
-  await page.keyboard.press("Enter");
-};
-
-test.beforeEach(() => void (problems.length = 0));
-test.afterEach(() => expect(problems).toEqual([]));
+expectNoProblems();
 
 test("a wrong password is refused and the security headers are on", async ({ page }) => {
   watch(page);
@@ -76,10 +50,10 @@ test("two devices share data, and neither overwrites the other", async ({ browse
   await login(phone, "/?s=NVDA");
   await command(laptop, "NVDA NOTITIES");
   await laptop.getByLabel("Notitie bij NVDA").fill("Van de laptop");
-  await expect(laptop.locator(".sync")).toHaveText("Bewaard");
+  await expect(laptop.locator(".sync:not(.feed)")).toHaveText("Bewaard");
   await command(phone, "AAPL NOTITIES");
   await phone.getByLabel("Notitie bij AAPL").fill("Van de telefoon");
-  await expect(phone.locator(".sync")).toHaveAttribute("data-state", "bewaard");
+  await expect(phone.locator(".sync:not(.feed)")).toHaveAttribute("data-state", "bewaard");
   await laptop.reload();
   await command(laptop, "AAPL NOTITIES");
   await expect(laptop.getByLabel("Notitie bij AAPL")).toHaveValue("Van de telefoon");
@@ -104,20 +78,19 @@ test("portfolio: average price in Dutch notation, and no selling what you do not
   await expect(page.locator(".form-error")).toContainText("meer NVDA");
 });
 
-for (const [name, viewport] of Object.entries(SIZES))
+for (const name of Object.keys(SIZES) as Size[])
   test(`every screen fits on ${name}`, async ({ browser }) => {
-    const page = await open(browser, name as keyof typeof SIZES);
+    const page = await open(browser, name);
     await page.goto("/");
     await page.waitForTimeout(300);
-    const shot = (file: string) => (process.env.SHOTS ? page.screenshot({ path: `${process.env.SHOTS}/${name}-${file}.png` }) : undefined);
+    const shot = (file: string) => shoot(page, `${name}-${file}`);
     await shot("login");
     await login(page);
     for (const screen of ["", "wereld", "portefeuille", "alerts", "instellingen", "heatmap"]) {
       await page.goto(`/${screen}?s=NVDA`);
       await expect(page.locator(".panel").first()).toBeVisible();
       await page.waitForTimeout(350);
-      const width = await page.evaluate(() => document.documentElement.scrollWidth);
-      expect(width).toBeLessThanOrEqual(viewport.width);
+      await expectFits(page);
       await shot(screen || "terminal");
     }
     if (name === "telefoon") {

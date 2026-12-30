@@ -1,14 +1,25 @@
 import { type FormEvent, useMemo, useState } from "react";
 import { Message, Panel } from "../components/Panel";
 import { parseSymbol } from "../lib/commands";
-import { direction, money, num, parseNumber, price } from "../lib/format";
-import { type Currency, PortfolioError, type Transaction, positions, sortTransactions } from "../lib/portfolio";
+import { direction, money, num, parseNumber, pct, price } from "../lib/format";
+import { wallClock } from "../lib/marketHours";
+import { type Currency, PortfolioError, type Position, type Transaction, dayResultUsd, positions, sortTransactions } from "../lib/portfolio";
 import { newId, useUser } from "../state/user";
+import { type Quote, useQuotes } from "../state/quotes";
 import { useView } from "../state/view";
 
 const SIDES = { buy: "Koop", sell: "Verkoop", split: "Splitsing" } as const;
+const newYorkDay = (ms: number) => wallClock(ms, "America/New_York").day;
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Amsterdam" }).format(new Date());
 const blank = () => ({ symbol: "", side: "buy" as Transaction["side"], quantity: "", price: "", fee: "", currency: "USD" as Currency, date: today(), rate: "" });
+
+/** Null when there is no price: then there is nothing to add up either. */
+function value(p: Position, quote: Quote | undefined, list: Transaction[]) {
+  if (p.quantity === 0) return { value: 0, day: 0, open: 0 };
+  if (!quote) return { value: null, day: null, open: null };
+  const now = p.quantity * quote.last;
+  return { value: now, open: now - p.costUsd, day: quote.previousClose === null ? null : dayResultUsd(list, p.symbol, newYorkDay(quote.time), quote.last, quote.previousClose) };
+}
 
 export default function Portfolio() {
   const saved = useUser((s) => s.data.portfolio);
@@ -24,6 +35,9 @@ export default function Portfolio() {
       return { rows: [], error: e instanceof PortfolioError ? e.message : "De transacties kloppen niet." };
     }
   }, [list]);
+  const quotes = useQuotes(book.rows.map((p) => p.symbol));
+  const values = book.rows.map((p) => value(p, quotes.get(p.symbol), list));
+  const sum = (key: "value" | "day" | "open") => (values.some((v) => v[key] === null) ? null : values.reduce((a, v) => a + v[key]!, 0));
   const field = <K extends keyof typeof form>(key: K) => (value: (typeof form)[K]) => { setForm({ ...form, [key]: value }); setProblem(null); };
 
   const submit = (e: FormEvent) => {
@@ -67,13 +81,18 @@ export default function Portfolio() {
             <Message title="Je portefeuille is leeg">Voer hieronder je eerste transactie in. De app houdt alleen bij; je kunt hier geen orders plaatsen.</Message>
           ) : (
             <table className="data">
-              <thead><tr><th>Symbool</th><th>Aantal</th><th>Gem. aankoop</th><th>Inleg in dollar</th><th>Inleg in euro</th><th>Gerealiseerd in dollar</th><th>Gerealiseerd in euro</th></tr></thead>
+              <thead><tr><th>Symbool</th><th>Aantal</th><th>Gem. aankoop</th><th>Koers</th><th>Waarde</th><th>Vandaag</th><th>Resultaat</th><th>%</th><th>Inleg in dollar</th><th>Inleg in euro</th><th>Gerealiseerd in dollar</th><th>Gerealiseerd in euro</th></tr></thead>
               <tbody>
-                {book.rows.map((p) => (
+                {book.rows.map((p, i) => (
                   <tr key={p.symbol}>
                     <th scope="row"><button className="link" onClick={() => select(p.symbol, { screen: "terminal" })}>{p.symbol}</button></th>
                     <td>{num(p.quantity, Number.isInteger(p.quantity) ? 0 : 4)}</td>
                     <td>$ {price(p.averageUsd)}</td>
+                    <td>{price(quotes.get(p.symbol)?.last)}</td>
+                    <td>{money(values[i]!.value, "USD")}</td>
+                    <td data-dir={direction(values[i]!.day)}>{money(values[i]!.day, "USD")}</td>
+                    <td data-dir={direction(values[i]!.open)}>{money(values[i]!.open, "USD")}</td>
+                    <td data-dir={direction(values[i]!.open)}>{pct(p.costUsd > 0 && values[i]!.open !== null ? (values[i]!.open! / p.costUsd) * 100 : null)}</td>
                     <td>{money(p.costUsd, "USD")}</td>
                     <td>{money(p.costEur, "EUR")}</td>
                     <td data-dir={direction(p.realizedUsd)}>{money(p.realizedUsd, "USD")}</td>
@@ -81,9 +100,18 @@ export default function Portfolio() {
                   </tr>
                 ))}
               </tbody>
+              <tfoot>
+                <tr>
+                  <th scope="row">Totaal</th><td /><td /><td />
+                  <td>{money(sum("value"), "USD")}</td>
+                  <td data-dir={direction(sum("day"))}>{money(sum("day"), "USD")}</td>
+                  <td data-dir={direction(sum("open"))}>{money(sum("open"), "USD")}</td>
+                  <td colSpan={5} />
+                </tr>
+              </tfoot>
             </table>
           )}
-          {book.rows.length > 0 && <p className="hint">Actuele waarde en dagresultaat verschijnen zodra de koersbron is aangesloten.</p>}
+          {values.some((v) => v.value === null) && <p className="hint">Van minstens één aandeel is geen koers. Het totaal blijft dan leeg, omdat het anders te laag zou zijn.</p>}
         </div>
       </Panel>
       <Panel id="transacties" title="Transacties">

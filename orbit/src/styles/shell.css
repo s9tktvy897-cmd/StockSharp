@@ -1,5 +1,5 @@
 .boot { height: 100%; }
-.shell { height: 100dvh; display: grid; grid-template-rows: auto auto auto minmax(0, 1fr) auto; background: var(--void); }
+.shell { height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr) auto auto; background: var(--void); }
 
 .top {
   display: flex; align-items: center; gap: 14px;

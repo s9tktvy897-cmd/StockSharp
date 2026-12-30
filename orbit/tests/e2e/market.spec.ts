@@ -1,0 +1,90 @@
+import { expect, test } from "@playwright/test";
+import { mockMarket } from "./fixtures";
+import { SIZES, type Size, command, expectFits, expectNoProblems, login, open, shoot } from "./helpers";
+
+expectNoProblems();
+
+test("live prices, their label, and an alert that goes off once", async ({ page }) => {
+  const market = await mockMarket(page);
+  await login(page, "/?s=NVDA");
+  const row = page.locator(".watch tbody tr", { hasText: "NVDA" });
+  await expect(row).toContainText("100,00");
+  await expect(row).toContainText("+2,04%");
+  await expect(page.locator(".feed")).toContainText("Live");
+  await expect.poll(() => market.subscribed.has("NVDA")).toBe(true);
+  await command(page, "ALERT NVDA > 104");
+  market.trade("NVDA", 105.5);
+  await expect(row).toContainText("105,50");
+  await expect(page.locator(".toasts [data-tone=alert]")).toHaveCount(1);
+  await page.mouse.move(2, 2); // the legend follows the mouse
+  market.trade("NVDA", 106);
+  await expect(row).toContainText("106,00");
+  await expect(page.locator(".toasts [data-tone=alert]")).toHaveCount(1);
+  await expect(page.locator(".chart-legend")).toContainText("106,00");
+});
+
+test("the feed connects again after it was cut", async ({ page }) => {
+  const market = await mockMarket(page);
+  await login(page, "/?s=NVDA");
+  await expect(page.locator(".feed")).toContainText("Live");
+  await market.sockets[0]!.close();
+  await expect(page.locator(".feed")).toContainText("Geen live koersen");
+  await expect.poll(() => market.sockets.length, { timeout: 8000 }).toBe(2);
+  await expect(page.locator(".feed")).toHaveAttribute("data-state", "bewaard");
+});
+
+test("a chart keeps its lines and choices after reloading", async ({ page }) => {
+  await mockMarket(page);
+  await login(page, "/?s=NVDA");
+  await expect(page.locator(".chart-legend")).toContainText("EMA 20");
+  await page.getByRole("button", { name: "Horizontale lijn" }).click();
+  await page.locator(".chart-canvas").click({ position: { x: 200, y: 150 } });
+  await expect(page.getByRole("button", { name: "Alles wissen" })).toBeVisible();
+  await page.waitForTimeout(550); // two quick clicks count as a double click
+  await page.getByRole("button", { name: "Fibonacci" }).click();
+  await page.locator(".chart-canvas").click({ position: { x: 100, y: 250 } });
+  await page.waitForTimeout(550);
+  await page.locator(".chart-canvas").click({ position: { x: 300, y: 90 } });
+  const kinds = () => page.evaluate(() => Object.values((JSON.parse(localStorage.getItem("orbit-user-v1")!) as { data: { drawings: Record<string, { kind: string }> } }).data.drawings).map((d) => d.kind).sort());
+  await expect.poll(kinds).toEqual(["fib", "horizontal"]);
+  await command(page, "NVDA VWAP");
+  await expect(page.locator(".chart-legend")).toContainText("VWAP dag");
+  await expect(page.locator(".sync:not(.feed)")).toHaveText("Bewaard");
+  await page.reload();
+  await expect(page.locator(".chart-legend")).toContainText("VWAP dag");
+  await expect(page.getByRole("button", { name: "Alles wissen" })).toBeVisible();
+  await shoot(page, "chart-lines");
+});
+
+test("the command bar finds a company by its name", async ({ page }) => {
+  await mockMarket(page);
+  await login(page, "/?s=SPY");
+  await page.getByLabel("Commando of symbool").fill("testb");
+  await expect(page.getByRole("option", { name: /Testbedrijf/ })).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/s=NVDA/);
+});
+
+for (const size of Object.keys(SIZES) as Size[])
+  test(`market screens on ${size}`, async ({ browser }) => {
+    const page = await open(browser, size);
+    await mockMarket(page);
+    await login(page, "/?s=NVDA");
+    if (size === "telefoon") await page.locator(".watch tbody tr").first().click();
+    await expect(page.locator(".chart-legend")).toContainText("EMA 20");
+    await page.waitForTimeout(400);
+    await expectFits(page);
+    await shoot(page, `m-${size}-terminal`);
+    await command(page, "VS NVDA AMD");
+    await expect(page.locator(".chart-compare")).toContainText("AMD");
+    await page.waitForTimeout(300);
+    await shoot(page, `m-${size}-compare`);
+    await page.goto("/grafieken?s=NVDA");
+    await page.getByRole("button", { name: size === "telefoon" ? "2" : "4", exact: true }).click();
+    await page.getByRole("button", { name: "RSI" }).first().click();
+    await page.getByRole("button", { name: "MACD" }).first().click();
+    await page.getByRole("button", { name: "Profiel" }).first().click();
+    await page.waitForTimeout(500);
+    await expectFits(page);
+    await shoot(page, `m-${size}-charts`);
+  });

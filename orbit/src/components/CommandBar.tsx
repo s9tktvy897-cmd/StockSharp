@@ -1,4 +1,5 @@
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
+import { useSearch } from "../api/market";
 import { HELP, SCREEN_WORDS, parseCommand } from "../lib/commands";
 import { useUser } from "../state/user";
 import { useView } from "../state/view";
@@ -7,7 +8,19 @@ import { execute } from "./actions";
 type Suggestion = { value: string; label: string };
 const HISTORY_KEY = "historie";
 
-function useSuggestions(input: string): Suggestion[] {
+/** Text that may be the name of a company, a short while after the last key. */
+function useNameSearch(input: string): Suggestion[] {
+  const text = input.trim().toUpperCase();
+  const [settled, setSettled] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(/^[A-Z][A-Z0-9 .&'-]*$/.test(text) && !text.startsWith("ALERT ") && !text.startsWith("ADD ") && !text.startsWith("VS ") ? text : ""), 180);
+    return () => clearTimeout(timer);
+  }, [text]);
+  const { data } = useSearch(settled);
+  return useMemo(() => (settled && text ? (data?.hits ?? []) : []).map((h) => ({ value: h.symbol, label: h.name })), [data, settled, text]);
+}
+
+function useSuggestions(input: string, found: Suggestion[]): Suggestion[] {
   const lists = useUser((s) => s.data.watchlists);
   const history = useUser((s) => s.data.layout[HISTORY_KEY]) as string[] | undefined;
   return useMemo(() => {
@@ -25,11 +38,12 @@ function useSuggestions(input: string): Suggestion[] {
     if (rest !== undefined && known.includes(symbol!))
       for (const { input: example, result } of HELP)
         if (example.startsWith("NVDA ")) all.push({ value: example.replace("NVDA", symbol!), label: result });
+    const matching = all.filter(({ value }) => value.toUpperCase().startsWith(text));
+    // A hit from the directory brings the company name, so it replaces the plain symbol.
+    const names = new Map(found.map((f) => [f.value, f]));
     const seen = new Set<string>();
-    return all
-      .filter(({ value }) => value.toUpperCase().startsWith(text) && !seen.has(value) && seen.add(value))
-      .slice(0, 7);
-  }, [input, lists, history]);
+    return [...matching.slice(0, 5).map((s) => names.get(s.value) ?? s), ...found].filter(({ value }) => !seen.has(value) && seen.add(value)).slice(0, 9);
+  }, [input, lists, history, found]);
 }
 
 export function CommandBar() {
@@ -38,7 +52,8 @@ export function CommandBar() {
   const [error, setError] = useState<string | null>(null);
   const open = useView((s) => s.commandOpen);
   const ref = useRef<HTMLInputElement>(null);
-  const suggestions = useSuggestions(input);
+  const found = useNameSearch(input);
+  const suggestions = useSuggestions(input, found);
 
   useEffect(() => {
     if (open) {
@@ -87,7 +102,11 @@ export function CommandBar() {
       data-open={open || undefined}
       onSubmit={(e) => {
         e.preventDefault();
-        run(suggestions[active]?.value ?? input);
+        const typed = input.trim().toUpperCase();
+        const kind = parseCommand(input).kind;
+        // "Apple" looks like a symbol but is a name: then take the best hit.
+        const isName = (kind === "symbol" || kind === "error") && found.length > 0 && !found.some((f) => f.value === typed);
+        run(suggestions[active]?.value ?? (isName ? found[0]!.value : input));
       }}
     >
       <span className="command-prompt" aria-hidden="true">›</span>
@@ -104,7 +123,7 @@ export function CommandBar() {
         autoCorrect="off"
         spellCheck={false}
         enterKeyHint="go"
-        placeholder="Symbool of commando, zoals NVDA 1D"
+        placeholder="Symbool, naam of commando, zoals NVDA 1D"
         value={input}
         onFocus={() => useView.setState({ commandOpen: true })}
         onBlur={() => useView.setState({ commandOpen: false })}

@@ -1,8 +1,10 @@
 import { type ReactNode, useRef } from "react";
 import { Detail, QuoteHead } from "../components/Detail";
-import { Message, Panel } from "../components/Panel";
+import { LiveChart } from "../components/LiveChart";
+import { Panel } from "../components/Panel";
 import { Splitter } from "../components/Splitter";
 import { Watchlist, stepWatchlist } from "../components/Watchlist";
+import { patchTerminalChart, useTerminalChart } from "../state/charts";
 import { useUser } from "../state/user";
 import { useView } from "../state/view";
 
@@ -43,7 +45,8 @@ function Swipe({ children }: { children: ReactNode }) {
 export function Terminal() {
   const saved = useUser((s) => s.data.layout.terminal);
   const update = useUser((s) => s.update);
-  const { symbol, mobileView } = useView();
+  const { symbol, compare, setCompare, mobileView } = useView();
+  const chart = useTerminalChart();
   const layout = readLayout(saved);
   const change = (next: Partial<Layout>) => update("layout", (all) => ({ ...all, terminal: { ...layout, ...next } }));
   const swap = (a: string, b: string) =>
@@ -53,12 +56,8 @@ export function Terminal() {
     watch: <Panel key="watch" id="watch" title="Watchlist" onSwap={swap}><Watchlist /></Panel>,
     chart: (
       <Panel key="chart" id="chart" title={`Grafiek ${symbol}`} onSwap={swap}>
-        <Swipe>
-          <QuoteHead />
-          <Message title="Koershistorie nog niet aangesloten">
-            De grafiek van {symbol} verschijnt hier zodra de koersbron is gekoppeld en gecontroleerd.
-          </Message>
-        </Swipe>
+        <Swipe><QuoteHead symbol={symbol} /></Swipe>
+        <LiveChart symbol={symbol} compare={compare} config={chart} onConfig={(patch) => patchTerminalChart(() => patch)} onCompareEnd={() => setCompare(null)} />
       </Panel>
     ),
     detail: <Panel key="detail" id="detail" title={symbol} onSwap={swap}><Detail /></Panel>,
