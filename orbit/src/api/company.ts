@@ -2,6 +2,7 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import type { Analysts, Company, EarningsDate, NewsAnswer, Statements } from "../../shared/company";
 import type { Attention, Breadth, DailyRow, Macro } from "../../shared/macro";
 import type { Filing, Holders, Ownership, Politicians, ShortData } from "../../shared/ownership";
+import type { Borrow, Credit, OptionsView, ReportView, Revisions } from "../../shared/research";
 import type { Rate, WorldNews } from "../../shared/world";
 import type { Day } from "../lib/analysis";
 import type { InsiderTrade } from "../lib/insiders";
@@ -22,6 +23,11 @@ export const useNewsOf = (symbols: readonly string[]) => useQueries({ queries: s
 export const useCompany = (symbol: string) => useQuery({ queryKey: ["company", symbol], queryFn: () => via<Company>(`/company/${symbol}/profile`, 2), staleTime: HOUR });
 export const useAnalysts = (symbol: string) => useQuery({ queryKey: ["analysts", symbol], queryFn: () => via<Analysts>(`/company/${symbol}/analysts`, 3), staleTime: HOUR });
 export const useStatements = (symbol: string) => useQuery({ queryKey: ["statements", symbol], queryFn: () => api<Statements>(`/company/${symbol}/statements`), staleTime: HOUR });
+const research = <T,>(symbol: string, part: string) => ({ queryKey: ["company", symbol, part], queryFn: () => api<T>(`/company/${symbol}/${part}`), staleTime: HOUR });
+export const useReport = (symbol: string) => useQuery(research<ReportView>(symbol, "report"));
+export const useCredit = (symbol: string) => useQuery(research<Credit>(symbol, "credit"));
+export const useRevisions = (symbol: string) => useQuery({ ...research<Revisions>(symbol, "revisions"), queryFn: () => via<Revisions>(`/company/${symbol}/revisions`, 1, 3) });
+export const useOptions = (symbol: string) => useQuery({ ...research<OptionsView>(symbol, "options"), queryFn: () => alpacaQueue.add(() => api<OptionsView>(`/company/${symbol}/options`), { cost: 6, priority: 2 }), staleTime: 10 * 60_000, retry: false });
 export const useEarnings = () => useQuery({ queryKey: ["earnings"], queryFn: () => via<{ dates: EarningsDate[]; fetchedAt: number }>("/earnings", 3, 3), staleTime: HOUR });
 
 const of = <T,>(symbol: string, part: string) => ({ queryKey: ["ownership", symbol, part], queryFn: () => api<T>(`/ownership/${symbol}/${part}`), staleTime: HOUR });
@@ -29,6 +35,7 @@ const of = <T,>(symbol: string, part: string) => ({ queryKey: ["ownership", symb
 export const useInsiders = (symbol: string, enabled = true) => useQuery({ ...of<Ownership>(symbol, "insiders"), enabled, staleTime: 10 * 60_000 });
 export const useHolders = (symbol: string) => useQuery(of<{ holders: Holders | null }>(symbol, "holders"));
 export const usePoliticians = (symbol: string) => useQuery(of<Politicians>(symbol, "politicians"));
+export const useBorrow = (symbol: string) => useQuery(of<Borrow>(symbol, "borrow"));
 export const useShort = (symbol: string) => useQuery(of<ShortData>(symbol, "short"));
 export const useFilings = (symbol: string) => useQuery({ ...of<{ filings: Filing[] }>(symbol, "filings"), staleTime: 10 * 60_000 });
 export type RecentEvents = { trades: InsiderTrade[]; notices: Filing[] };

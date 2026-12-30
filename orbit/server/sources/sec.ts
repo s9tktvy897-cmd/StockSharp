@@ -7,7 +7,7 @@ import { blobCached } from "../blobcache.ts";
 import { cached, forget } from "../cache.ts";
 import { env } from "../env.ts";
 import { ApiError } from "../http.ts";
-import { finite, getJson, getText } from "./upstream.ts";
+import { finite, getBytes, getJson, getText } from "./upstream.ts";
 
 const NAME = "SEC EDGAR";
 /** The SEC asks for a recognisable client with a contact address, and at most ten requests a second. */
@@ -33,11 +33,18 @@ export async function secText(url: string): Promise<string> {
   return getText(NAME, url, h, 20_000);
 }
 
+export async function secBytes(url: string): Promise<Buffer> {
+  const h = headers();
+  await turn();
+  return getBytes(NAME, url, h);
+}
+
 type Tickers = { data: [cik: number, name: string, ticker: string, exchange: string | null][] };
+const companies = () => blobCached("sec-tickers-v2", 86_400_000, async () =>
+  (await secJson<Tickers>("https://www.sec.gov/files/company_tickers_exchange.json")).data.map(([cik, name, ticker]): [string, string, number] => [ticker.replace("-", "."), name, cik]));
+export const companyNames = async (): Promise<[symbol: string, name: string][]> => (await companies()).map(([symbol, name]) => [symbol, name]);
 export const cikOf = async (symbol: string): Promise<string> => {
-  const list = await blobCached("sec-tickers-v1", 86_400_000, async () =>
-    Object.fromEntries((await secJson<Tickers>("https://www.sec.gov/files/company_tickers_exchange.json")).data.map(([cik, , ticker]) => [ticker.replace("-", "."), cik])));
-  const cik = list[symbol];
+  const cik = (await companies()).findLast(([s]) => s === symbol)?.[2];
   if (!cik) throw new ApiError(404, "NOT_AT_SEC", `${symbol} staat niet als bedrijf bij de SEC. Dat geldt voor veel ETF's.`);
   return String(cik).padStart(10, "0");
 };
@@ -118,12 +125,17 @@ export function toStatements(raw: Facts): Pick<Statements, "currency" | "quarter
   return { currency, quarters: list("quarters", 13), years: list("years", 11) };
 }
 
-export const statements = (symbol: string): Promise<Statements> => blobCached(`statements-v1/${symbol}`, 12 * 3_600_000, async () => {
+export async function companyFacts(symbol: string): Promise<{ cik: string; raw: Facts }> {
   const cik = await cikOf(symbol);
   const raw = await secJson<Facts>(`https://data.sec.gov/api/xbrl/companyfacts/CIK${cik}.json`).catch((error: unknown) => {
-    if (error instanceof ApiError && error.message.includes("(404)")) throw new ApiError(404, "NO_FIGURES", `${symbol} meldt geen omzet en winst bij de SEC. Dat geldt voor veel ETF's.`);
+    if (error instanceof ApiError && error.message.includes("(404)")) throw new ApiError(404, "NO_FIGURES", `${symbol} meldt geen cijfers bij de SEC. Dat geldt voor veel ETF's.`);
     throw error;
   });
+  return { cik, raw };
+}
+
+export const statements = (symbol: string): Promise<Statements> => blobCached(`statements-v1/${symbol}`, 12 * 3_600_000, async () => {
+  const { cik, raw } = await companyFacts(symbol);
   return { ...toStatements(raw), url: `https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=${cik}&type=10-&dateb=&owner=include&count=40`, source: NAME, fetchedAt: Date.now() };
 });
 

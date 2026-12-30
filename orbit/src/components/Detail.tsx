@@ -9,6 +9,7 @@ import { StatusBadge } from "./StatusBadge";
 import { useFeed } from "../state/feed";
 import { AnalystTab, Figures, Overview, StockNews } from "./tabs";
 import { WhyTab } from "./WhyTab";
+import { DebtTab, OptionsTab, ReportTab } from "./research";
 import { InsiderTab, ShortTab } from "./ownership";
 
 export const TABS: readonly { id: Tab; label: string }[] = [
@@ -17,7 +18,10 @@ export const TABS: readonly { id: Tab; label: string }[] = [
   { id: "cijfers", label: "Cijfers" },
   { id: "analisten", label: "Analisten" },
   { id: "insiders", label: "Insiders en fondsen" },
+  { id: "opties", label: "Opties" },
   { id: "short", label: "Short" },
+  { id: "schuld", label: "Schuld" },
+  { id: "jaarverslag", label: "Jaarverslag" },
   { id: "waarom", label: "Waarom" },
   { id: "notities", label: "Notities" },
 ];
@@ -69,7 +73,7 @@ export function QuoteHead({ symbol }: { symbol: string }) {
   );
 }
 
-const TAB_VIEWS: Record<Tab, ComponentType<{ symbol: string }>> = { overzicht: Overview, nieuws: StockNews, cijfers: Figures, analisten: AnalystTab, insiders: InsiderTab, short: ShortTab, waarom: WhyTab, notities: Notes };
+const TAB_VIEWS: Record<Tab, ComponentType<{ symbol: string }>> = { overzicht: Overview, nieuws: StockNews, cijfers: Figures, analisten: AnalystTab, insiders: InsiderTab, opties: OptionsTab, short: ShortTab, schuld: DebtTab, jaarverslag: ReportTab, waarom: WhyTab, notities: Notes };
 function TabView({ tab, symbol }: { tab: Tab; symbol: string }) {
   const View = TAB_VIEWS[tab];
   return <View symbol={symbol} />;
@@ -83,6 +87,12 @@ export function Detail() {
     useView.setState({ showTab: false });
     if (matchMedia("(max-width: 760px)").matches) box.current?.scrollIntoView();
   }, [showTab]);
+  useEffect(() => {
+    // On a phone the tabs are one row that slides; the chosen one has to be on the screen.
+    const row = box.current?.querySelector<HTMLElement>(".watch-tabs");
+    const active = row?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (row && active && row.scrollWidth > row.clientWidth) row.scrollTo({ left: active.offsetLeft - row.offsetLeft - (row.clientWidth - active.offsetWidth) / 2 });
+  }, [tab]);
   return (
     <div className="detail" ref={box}>
       <div className="watch-tabs" role="tablist" aria-label={`Gegevens over ${symbol}`}>

@@ -3,6 +3,8 @@ export type Macro = {
   curve: { date: string; points: CurvePoint[]; monthAgo: CurvePoint[] | null } | null;
   series: { id: string; label: string; value: number; before: number | null; date: string; unit: "%" | "punten"; source: string }[];
   futures: { date: string; groups: { name: string; net: number; before: number | null }[] } | null;
+  /** Balance sheet of the central bank, minus the cash of the government and what is parked overnight. In billions of dollars. */
+  liquidity: { date: string; net: number; balance: number; treasury: number; repo: number }[];
   problems: string[];
   fetchedAt: number;
 };

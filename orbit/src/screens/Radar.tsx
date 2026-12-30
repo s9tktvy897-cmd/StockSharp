@@ -5,6 +5,7 @@ import { useBreadth, useDaily, useEarnings, useMacro, useRecent } from "../api/c
 import { External } from "../components/External";
 import { Loading, Message, Panel } from "../components/Panel";
 import { describe8K } from "../components/WhyTab";
+import { LiquidityPart } from "../components/research";
 import { Source } from "../components/tabs";
 import { day } from "../components/ownership";
 import { type Signal, changeOver, daySignals } from "../lib/analysis";
@@ -134,6 +135,10 @@ function Market() {
           </table>
         ) : sectors.error ? <p className="hint">{sectors.error.message}</p> : <Loading />}
         <p className="hint">Verschil met SPY in procentpunten, gesorteerd op de maand. Zo zie je waar het geld naartoe beweegt.</p>
+      </section>
+      <section>
+        <h3>Geld in het systeem</h3>
+        {macro.error ? <p className="hint">{macro.error.message}</p> : !m ? <Loading /> : <LiquidityPart points={m.liquidity} />}
       </section>
       <section>
         <h3>Rentecurve</h3>

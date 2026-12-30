@@ -16,6 +16,7 @@ nergens orders plaatsen en geeft geen koop- of verkoopadvies.
 | 7. Wereldbol en afwerking | Klaar. Nieuws op de bol getest met de echte bron. Bekeken op een echte iPhone |
 | 8. Eindcontrole | Tests, snelheid, toegankelijkheid en beveiliging gecontroleerd |
 | 9. Nieuw uiterlijk en hulpmiddelen | Klaar. Zwart met beige, een tekenbalk naast de grafiek, posities, prognose en bandbreedte |
+| 10. Extra onderzoek | Opties, schuld, jaarverslagen, leenbaarheid, bijgestelde verwachtingen en geld in het systeem. SEC en FRED getest met echte cijfers. De opties en leenbaarheid van Alpaca nog niet |
 
 Een scherm zonder aangesloten bron zegt dat ook. Er staan nergens verzonnen koersen of berichten.
 
@@ -89,7 +90,7 @@ Start daarna een nieuwe deploy en kies in de app **Instellingen** en **Verbindin
   wachtwoord maakt alle oude sessies ongeldig.
 - Na 5 mislukte pogingen in een kwartier wordt een adres geblokkeerd. Netlify begrenst ook het aantal per minuut.
 - Elke functie behalve inloggen weigert verzoeken zonder sessie. Een test controleert dat voor elk bestand
-  in `netlify/functions`, dus ook voor nieuwe.
+  in `netlify/functions`, dus ook voor nieuwe. Alleen `daily-log` heeft geen sessie: Netlify start die zelf en hij heeft geen adres.
 - **De sleutel van Finnhub komt in je browser.** De live verbinding van Finnhub accepteert de sleutel alleen in het
   adres, dus je browser moet hem kennen. Je krijgt hem alleen na inloggen, en hij blijft alleen in het geheugen.
   Wie op jouw ingelogde apparaat meekijkt, kan hem zien. De sleutel geeft alleen toegang tot koersen, en je kunt hem
@@ -134,6 +135,17 @@ het apparaat dat als laatste opslaat.
 - Nieuws op de wereldbol komt van GDELT. Een computer kiest daar het onderwerp en de plaats, dus dat gaat soms mis.
 - Euro's: de ECB geeft één koers per werkdag, rond 16:00. Je bank rekent vaak een iets andere koers. Vul die zelf in als je
   precies wilt rekenen.
+- Opties: de gratis prijzen van Alpaca ("indicative") zijn vertraagd en wijken iets af van de beurs. De verwachte beweging is
+  één standaardafwijking, berekend uit de beweeglijkheid van opties rond de koers. Dat is geen voorspelling.
+- Bijgestelde verwachtingen en oude optiewaarden geeft geen gratis bron. ORBIT noteert ze daarom zelf, elke beursdag na sluiting
+  (`netlify/functions/daily-log.mts`), voor hooguit 48 aandelen uit je lijsten en portefeuille. De reeks begint dus bij nul.
+- Jaarverslagen: ORBIT vergelijkt de zinnen over risico's op dezelfde woorden. Klanten, leveranciers en concurrenten zijn
+  ingedeeld op de woorden in de zin, dus dat gaat soms mis. De zin staat er altijd bij.
+- Obligaties: koersen en kredietklassen per bedrijf zijn alleen betaald te krijgen. ORBIT toont de schuld, de rente en de
+  aflossing uit de SEC-verslagen, en de gemiddelde opslag per klasse van FRED.
+- Aandelen lenen: de rente die je betaalt om short te gaan is alleen betaald te krijgen. ORBIT toont of Alpaca het aandeel
+  makkelijk uitleent, en de niet geleverde aandelen van de SEC (twee tot vier weken oud).
+- Geld in het systeem: balans van de centrale bank min de kas van de overheid min wat er 's nachts wordt geparkeerd. Een ruwe maat.
 - Shortvolume telt alleen handel buiten de beurzen om, die aan FINRA is gemeld.
 - De radar kijkt naar hooguit 48 aandelen uit je portefeuille en lijsten. De eerste keer lezen bij de SEC duurt ongeveer een
   halve minuut.

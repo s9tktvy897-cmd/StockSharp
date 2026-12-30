@@ -21,12 +21,14 @@ function toCandle(raw: RawBar): Candle | null {
   return { time, open, high, low, close, volume: finite(raw.v) ?? 0 };
 }
 
+export const alpacaHeaders = (): Record<string, string> => ({
+  "APCA-API-KEY-ID": requireKey(env("ALPACA_API_KEY_ID"), NAME, "ALPACA_API_KEY_ID"),
+  "APCA-API-SECRET-KEY": requireKey(env("ALPACA_API_SECRET_KEY"), NAME, "ALPACA_API_SECRET_KEY"),
+});
+
 /** One or more symbols at once; the source spreads the rows over pages. */
 async function manyBars(symbols: readonly string[], timeframe: string, feed: "sip" | "iex", start: number, end: number, maxPages = MAX_PAGES): Promise<Map<string, RawBar[]>> {
-  const headers = {
-    "APCA-API-KEY-ID": requireKey(env("ALPACA_API_KEY_ID"), NAME, "ALPACA_API_KEY_ID"),
-    "APCA-API-SECRET-KEY": requireKey(env("ALPACA_API_SECRET_KEY"), NAME, "ALPACA_API_SECRET_KEY"),
-  };
+  const headers = alpacaHeaders();
   const out = new Map<string, RawBar[]>();
   let token: string | null | undefined;
   for (let page = 0; page < maxPages; page++) {

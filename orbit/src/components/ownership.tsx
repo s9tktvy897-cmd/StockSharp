@@ -5,6 +5,7 @@ import { compact, date, direction, num, pct, price, signed } from "../lib/format
 import { type InsiderKind, type InsiderTrade, buyingCluster, classify, perDay } from "../lib/insiders";
 import { Bars } from "./Bars";
 import { External } from "./External";
+import { BorrowPart } from "./research";
 import { Await, Source } from "./tabs";
 
 export const day = (iso: string): string => date(Date.parse(`${iso}T12:00:00Z`));
@@ -145,7 +146,7 @@ export const InsiderTab = ({ symbol }: { symbol: string }) => (
   <div className="sheet"><Insiders symbol={symbol} /><Funds symbol={symbol} /><Politicians symbol={symbol} /></div>
 );
 
-const short = (iso: string) => `${Number(iso.slice(8))}-${Number(iso.slice(5, 7))}`;
+export const short = (iso: string) => `${Number(iso.slice(8))}-${Number(iso.slice(5, 7))}`;
 export function ShortTab({ symbol }: { symbol: string }) {
   const query = useShort(symbol);
   return (
@@ -182,6 +183,7 @@ export function ShortTab({ symbol }: { symbol: string }) {
                   </>
                 ) : <p>FINRA heeft geen shortvolume van {symbol}.</p>}
               </section>
+              <BorrowPart symbol={symbol} />
               <Source name="FINRA" at={d.fetchedAt}>Short interest wordt twee keer per maand gemeten en ongeveer anderhalve week later bekend.</Source>
             </>
           );

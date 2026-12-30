@@ -1,6 +1,7 @@
 import type { Config } from "@netlify/functions";
 import { ApiError, json, secured } from "../../server/http.ts";
 import { symbolFrom } from "../../server/params.ts";
+import { borrow } from "../../server/sources/borrow.ts";
 import { shortData } from "../../server/sources/finra.ts";
 import { holders } from "../../server/sources/holders.ts";
 import { politicians } from "../../server/sources/house.ts";
@@ -9,6 +10,7 @@ import { filings, ownership } from "../../server/sources/sec.ts";
 const PARTS: Record<string, (symbol: string) => Promise<unknown>> = {
   insiders: ownership,
   short: shortData,
+  borrow,
   holders: async (symbol) => ({ holders: await holders(symbol) }),
   politicians: async (symbol) => {
     const all = await politicians();

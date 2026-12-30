@@ -34,7 +34,7 @@ async function load<T>(source: string, url: string | URL, headers: Record<string
 }
 
 export const getText = (source: string, url: string | URL, headers: Record<string, string> = {}, timeout = 12_000): Promise<string> => load(source, url, headers, timeout, (r) => r.text());
-export const getBytes = (source: string, url: string): Promise<Buffer> => load(source, url, {}, 20_000, async (r) => Buffer.from(await r.arrayBuffer()));
+export const getBytes = (source: string, url: string, headers: Record<string, string> = {}): Promise<Buffer> => load(source, url, headers, 20_000, async (r) => Buffer.from(await r.arrayBuffer()));
 
 export async function getJson<T>(source: string, url: string | URL, headers: Record<string, string> = {}, timeout?: number): Promise<T> {
   const text = await getText(source, url, { accept: "application/json", ...headers }, timeout);

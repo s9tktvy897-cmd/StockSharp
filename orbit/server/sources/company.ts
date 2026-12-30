@@ -1,6 +1,7 @@
 import { type Analysts, type Company, type EarningsDate, FIGURES, type FigureKey } from "../../shared/company.ts";
 import { SYMBOL } from "../../shared/market.ts";
 import { blobCached } from "../blobcache.ts";
+import { cached } from "../cache.ts";
 import { httpsUrl } from "../text.ts";
 import { finnhub } from "./finnhub.ts";
 import { finite } from "./upstream.ts";
@@ -55,19 +56,23 @@ export const earningsCalendar = (): Promise<{ dates: EarningsDate[]; fetchedAt: 
   return { dates: weeks.flatMap(toDates).sort((a, b) => a.date.localeCompare(b.date) || (b.revenueEstimate ?? 0) - (a.revenueEstimate ?? 0)), fetchedAt: now };
 });
 
+export const nextEarnings = (symbol: string): Promise<EarningsDate | null> => cached(`next-earnings/${symbol}`, HOURS, async () => {
+  const now = Date.now();
+  return toDates(await finnhub<RawCalendar>("/calendar/earnings", { symbol, from: day(now), to: day(now + 100 * 24 * HOURS) }))[0] ?? null;
+});
+
 type RawRating = Record<"period", string> & Record<"strongBuy" | "buy" | "hold" | "sell" | "strongSell", number>;
 type RawEarning = { year?: number; quarter?: number; estimate?: number | null; actual?: number | null };
 
 export const analysts = (symbol: string): Promise<Analysts> => blobCached(`analysts-v1/${symbol}`, 6 * HOURS, async () => {
   const now = Date.now();
-  const [ratings, earnings, calendar] = await Promise.all([
-    finnhub<RawRating[]>("/stock/recommendation", { symbol }), finnhub<RawEarning[]>("/stock/earnings", { symbol }),
-    finnhub<RawCalendar>("/calendar/earnings", { symbol, from: day(now), to: day(now + 100 * 24 * HOURS) }),
+  const [ratings, earnings, next] = await Promise.all([
+    finnhub<RawRating[]>("/stock/recommendation", { symbol }), finnhub<RawEarning[]>("/stock/earnings", { symbol }), nextEarnings(symbol),
   ]);
   return {
     ratings: ratings.map(({ period, strongBuy, buy, hold, sell, strongSell }) => ({ period, strongBuy, buy, hold, sell, strongSell })).sort((a, b) => a.period.localeCompare(b.period)).slice(-12),
     earnings: earnings.map((e) => ({ year: e.year ?? 0, quarter: e.quarter ?? 0, estimate: finite(e.estimate), actual: finite(e.actual) })),
-    next: toDates(calendar)[0] ?? null,
+    next,
     source: "Finnhub", fetchedAt: now,
   };
 });

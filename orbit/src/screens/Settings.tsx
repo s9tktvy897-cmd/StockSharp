@@ -12,6 +12,7 @@ const SOURCES: readonly [id: string, label: string, path: string][] = [
   ["server", "Eigen server", "/session"],
   ["finnhub", "Finnhub (koersen)", "/test/finnhub"],
   ["alpaca", "Alpaca (koershistorie)", "/test/alpaca"],
+  ["options", "Alpaca (opties)", "/company/AAPL/options"],
   ["sec", "SEC (meldingen en cijfers)", "/ownership/AAPL/filings"],
   ["finra", "FINRA (shorts)", "/ownership/AAPL/short"],
   ["ecb", "ECB (wisselkoers)", "/rate"],

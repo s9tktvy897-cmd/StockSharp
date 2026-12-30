@@ -454,3 +454,14 @@ details summary { cursor: pointer; color: var(--ice); padding: 4px 0; }
   .draw-card:not([data-rich]) { right: auto; }
   .chart-hint { width: max-content; max-width: calc(100% - 24px); }
 }
+
+.facts + :is(p:not(.hint), .bars) { margin-top: 8px; }
+
+/* Sentences from a yearly report, and the companies it names. */
+.sheet h4 { font-size: 12.5px; font-weight: 600; color: var(--ink-2); margin: 10px 0 2px; }
+.passages { list-style: none; padding: 0; margin: 0; max-width: 85ch; }
+.passages li { padding: 7px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.relations { list-style: none; padding: 0; margin: 0; }
+.relations li { padding: 5px 0; border-bottom: 1px solid var(--line); }
+.relations details p { max-width: 85ch; color: var(--ink-2); overflow-wrap: anywhere; }
+.relations .link { font-family: var(--mono); font-weight: 600; }

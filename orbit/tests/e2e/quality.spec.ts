@@ -5,7 +5,7 @@ import { command, expectNoProblems, login } from "./helpers";
 
 expectNoProblems();
 
-const SCREENS = ["NVDA OVERZICHT", "NVDA NIEUWS", "NVDA CIJFERS", "NVDA RATINGS", "NVDA INSIDER", "NVDA SHORT", "NVDA WAAROM", "NVDA NOTITIES", "GRAFIEKEN", "HEATMAP", "SECTOR", "NIEUWS", "WERELD", "AGENDA", "SCREEN", "PORT", "RADAR", "ALERTS", "INSTELLINGEN", "HELP"];
+const SCREENS = ["NVDA OVERZICHT", "NVDA NIEUWS", "NVDA CIJFERS", "NVDA RATINGS", "NVDA INSIDER", "NVDA OPTIES", "NVDA SHORT", "NVDA SCHULD", "NVDA JAARVERSLAG", "NVDA WAAROM", "NVDA NOTITIES", "GRAFIEKEN", "HEATMAP", "SECTOR", "NIEUWS", "WERELD", "AGENDA", "SCREEN", "PORT", "RADAR", "ALERTS", "INSTELLINGEN", "HELP"];
 test("no accessibility faults on any screen", async ({ page }) => {
   test.setTimeout(90_000);
   await mockMarket(page);

@@ -12,6 +12,7 @@ import { External, forecastUrl } from "./External";
 import { NewsList } from "./NewsList";
 import { Peers } from "./Peers";
 import { Loading, Message } from "./Panel";
+import { RevisionsPart } from "./research";
 import { Widget } from "./Widget";
 
 /** Loading, failure with the reason, or the content. */
@@ -198,6 +199,7 @@ export function AnalystTab({ symbol }: { symbol: string }) {
                 </>
               )}
             </section>
+            <RevisionsPart symbol={symbol} ratings={a.ratings} />
             <section>
               <h3>Winst per aandeel: verwacht en echt</h3>
               {a.earnings.length === 0 ? <p className="hint">Geen kwartalen bekend.</p> : (
