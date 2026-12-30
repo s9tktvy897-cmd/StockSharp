@@ -17,7 +17,7 @@ function ProChart({ symbol, config, targets }: { symbol: string; config: ChartCo
   return (
     <Widget
       name="advanced-chart" title={`TradingView-grafiek van ${symbol}`}
-      settings={{ autosize: true, symbol, interval: INTERVAL[config.tf], style: STYLE[config.style], timezone: "Europe/Amsterdam", theme: "dark", backgroundColor: "#0e1638", hide_side_toolbar: false, withdateranges: true, allow_symbol_change: false, studies }}
+      settings={{ autosize: true, symbol, interval: INTERVAL[config.tf], style: STYLE[config.style], timezone: "Europe/Amsterdam", theme: "dark", backgroundColor: "#0c0c0b", hide_side_toolbar: false, withdateranges: true, allow_symbol_change: false, studies }}
     />
   );
 }

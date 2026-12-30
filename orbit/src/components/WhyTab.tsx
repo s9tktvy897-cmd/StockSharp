@@ -94,7 +94,7 @@ export function WhyTab({ symbol }: { symbol: string }) {
         <h3>Wat er rond die beweging gebeurde</h3>
         <p className="hint">Mogelijke oorzaken, geen bewezen verklaring. Een bericht kan ook juist op de koers volgen.</p>
         <ol className="timeline">
-          {events.map((e, i) => <li key={i}><time>{date(e.at).replace(/ \d{4}$/, "")} {time(e.at)}</time><span data-kind={e.kind}>{e.kind}</span><External href={e.url}>{e.text}</External><small>{e.source}</small></li>)}
+          {events.map((e, i) => <li key={i}><time>{date(e.at).replace(/ \d{4}$/, "")} {time(e.at)}</time><span data-kind={e.kind}>{e.kind}</span><div><External href={e.url}>{e.text}</External></div><small>{e.source}</small></li>)}
         </ol>
         {events.length === 0 && (news?.isPending || filings.isPending ? <Loading /> : <p>Geen nieuws of SEC-meldingen in de anderhalve dag voor de laatste koers.</p>)}
         {filings.error && <p className="hint">{filings.error.message}</p>}

@@ -29,7 +29,7 @@ export function Cohesion({ holdings }: { holdings: { symbol: string; value: numb
         <table className="matrix">
           <thead><tr><th />{result.used.map((h) => <th key={h.symbol}>{h.symbol}</th>)}</tr></thead>
           <tbody>{result.used.map((h, i) => (
-            <tr key={h.symbol}><th scope="row">{h.symbol}</th>{result.matrix[i]!.map((r, j) => <td key={j} style={{ background: i === j ? undefined : `rgb(${r > 0 ? "79 125 255" : "255 95 122"} / ${(Math.abs(r) * 0.6).toFixed(2)})` }}>{i === j ? "" : num(r)}</td>)}</tr>
+            <tr key={h.symbol}><th scope="row">{h.symbol}</th>{result.matrix[i]!.map((r, j) => <td key={j} style={{ background: i === j ? undefined : `rgb(${r > 0 ? "216 195 160" : "229 98 90"} / ${(Math.abs(r) * 0.6).toFixed(2)})` }}>{i === j ? "" : num(r)}</td>)}</tr>
           ))}</tbody>
         </table>
       </div>

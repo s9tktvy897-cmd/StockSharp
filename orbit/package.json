@@ -17,7 +17,7 @@
     "wachtwoord": "node scripts/hash-password.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/geist": "^6.0.2",
+    "@fontsource-variable/libre-franklin": "^6.0.2",
     "@netlify/blobs": "^11.1.15",
     "@netlify/functions": "^7.1.1",
     "@tanstack/react-query": "^5.109.0",

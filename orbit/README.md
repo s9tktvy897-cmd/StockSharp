@@ -15,7 +15,7 @@ nergens orders plaatsen en geeft geen koop- of verkoopadvies.
 | 6. Persoonlijk | Klaar. Portefeuille in dollar en euro met de dagkoers van de ECB, het effect van de dollar apart, verdeling en samenhang |
 | 7. Wereldbol en afwerking | Klaar. Nieuws op de bol getest met de echte bron. Bekeken op een echte iPhone |
 | 8. Eindcontrole | Tests, snelheid, toegankelijkheid en beveiliging gecontroleerd |
-| 9. Nieuw uiterlijk en hulpmiddelen | Klaar. Donkerblauw glas, een tekenbalk naast de grafiek, posities, prognose en bandbreedte |
+| 9. Nieuw uiterlijk en hulpmiddelen | Klaar. Zwart met beige, een tekenbalk naast de grafiek, posities, prognose en bandbreedte |
 
 Een scherm zonder aangesloten bron zegt dat ook. Er staan nergens verzonnen koersen of berichten.
 

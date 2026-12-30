@@ -139,7 +139,7 @@ export class Overlay implements ISeriesPrimitive<Time> {
       if (this.hidden) return;
       for (const d of [...this.drawings, ...(this.draft ? [this.draft] : [])]) {
         const chosen = d.id === this.selected || d === this.draft;
-        c.lineWidth = chosen ? 2 : 1.5;
+        c.lineWidth = chosen ? 2 : 1;
         c.strokeStyle = c.fillStyle = chosen ? COLOR.soft : COLOR.accent;
         c.font = `500 12px ${FONT}`;
         c.textAlign = "left";
@@ -157,9 +157,9 @@ export class Overlay implements ISeriesPrimitive<Time> {
       const [from, to] = [this.y(row.from), this.y(row.to)];
       if (from === null || to === null) continue;
       const size = (row.volume / top) * Math.min(160, width * 0.22);
-      c.fillStyle = row.volume === top ? "rgba(255,194,102,0.4)" : fade("soft", 0.17);
+      c.fillStyle = row.volume === top ? "rgba(224,170,88,0.4)" : fade("soft", 0.17);
       c.beginPath();
-      c.roundRect(width - size, to, size, Math.max(1, from - to - 1), [3, 0, 0, 3]);
+      c.rect(width - size, to, size, Math.max(1, from - to - 1));
       c.fill();
     }
   }
@@ -179,9 +179,7 @@ export class Overlay implements ISeriesPrimitive<Time> {
       const [below, above] = [spots(low), spots(high)];
       if (x0 === null || below.length < 2 || above.length !== below.length) return;
       const end = above.at(-1)![0];
-      const paint = c.createLinearGradient(x0, 0, end, 0);
-      paint.addColorStop(0, fade("accent", alpha * 0.4));
-      paint.addColorStop(1, fade("accent", alpha * 1.6));
+      const paint = fade("accent", alpha * 0.55);
       c.beginPath();
       trace(c, above);
       for (const s of below.reverse()) c.lineTo(...s);
@@ -210,12 +208,10 @@ export class Overlay implements ISeriesPrimitive<Time> {
       if (!a || !b) return;
       const change = d.points[1]!.price - d.points[0]!.price;
       const tone = d.kind === "rect" ? "accent" : change >= 0 ? "up" : "down";
-      const paint = c.createLinearGradient(0, a[1], 0, b[1]);
-      paint.addColorStop(0, fade(tone, 0.07));
-      paint.addColorStop(1, fade(tone, 0.24));
+      const paint = fade(tone, 0.12);
       c.fillStyle = paint;
       c.beginPath();
-      c.roundRect(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]), 4);
+      c.rect(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]));
       c.fill();
       if (tone !== "accent") c.strokeStyle = COLOR[tone];
       c.stroke();
@@ -254,12 +250,10 @@ export class Overlay implements ISeriesPrimitive<Time> {
     const plan = planOf(d.points);
     const sign = d.kind === "long" ? 1 : -1;
     for (const [y, tone] of [[target[1], "up"], [stop[1], "down"]] as const) {
-      const paint = c.createLinearGradient(0, entry[1], 0, y);
-      paint.addColorStop(0, fade(tone, 0.08));
-      paint.addColorStop(1, fade(tone, 0.32));
+      const paint = fade(tone, 0.17);
       c.fillStyle = paint;
       c.beginPath();
-      c.roundRect(left, Math.min(entry[1], y), right - left, Math.abs(y - entry[1]), y < entry[1] ? [6, 6, 0, 0] : [0, 0, 6, 6]);
+      c.rect(left, Math.min(entry[1], y), right - left, Math.abs(y - entry[1]));
       c.fill();
       c.strokeStyle = COLOR[tone];
       c.beginPath();
@@ -284,13 +278,11 @@ export class Overlay implements ISeriesPrimitive<Time> {
     const [from, to] = [d.points[0]!.price, d.points[1]!.price];
     const tone = to >= from ? "up" : "down";
     const bend = (b[0] - a[0]) * 0.5;
-    const paint = c.createLinearGradient(a[0], 0, b[0], 0);
-    paint.addColorStop(0, fade(tone, 0.25));
-    paint.addColorStop(1, fade(tone, 1));
+    const paint = COLOR[tone];
     c.save();
     c.strokeStyle = paint;
-    c.lineWidth = 2.5;
-    c.setLineDash([7, 6]);
+    c.lineWidth = 1.5;
+    c.setLineDash([5, 4]);
     c.beginPath();
     c.moveTo(...a);
     c.bezierCurveTo(a[0] + bend, a[1], b[0] - bend, b[1], ...b);
@@ -312,7 +304,7 @@ function dot(c: Context, [x, y]: Spot, color: string = COLOR.accent): void {
   c.save();
   c.beginPath();
   c.arc(x, y, 5, 0, Math.PI * 2);
-  c.fillStyle = "#0b1230";
+  c.fillStyle = "#141413";
   c.fill();
   c.lineWidth = 2;
   c.strokeStyle = color;
@@ -328,8 +320,8 @@ function tag(c: Context, lines: string[], x: number, y: number, place: "above" |
   const left = Math.max(4, Math.min(width - wide - 4, x - wide / 2));
   const top = Math.max(4, Math.min(height - high - 4, place === "above" ? y - high - 7 : place === "below" ? y + 7 : y - high / 2));
   c.beginPath();
-  c.roundRect(left, top, wide, high, 7);
-  c.fillStyle = "rgba(11,18,48,0.9)";
+  c.roundRect(left, top, wide, high, 2);
+  c.fillStyle = "rgba(16,16,15,0.92)";
   c.fill();
   c.lineWidth = 1;
   c.strokeStyle = color;

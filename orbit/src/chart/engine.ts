@@ -15,7 +15,7 @@ import type { ChartConfig } from "./config";
 import { type Grip, Overlay } from "./overlay";
 
 const C = {
-  ...COLOR, main: "#6f9bff", compare: COLOR.gold, ema: [COLOR.gold, "#58c7ff", COLOR.violet], vwap: "#ffffff", band: "rgba(234,240,255,0.4)", rsi: COLOR.violet,
+  ...COLOR, main: "#d8c3a0", compare: COLOR.gold, ema: [COLOR.gold, "#7fa3b8", COLOR.violet], vwap: "#ffffff", band: "rgba(216,195,160,0.4)", rsi: COLOR.violet,
 };
 /** Room to the right of the last candle: enough for the band when it is shown. */
 const ROOM = { normal: 6, cone: 34 };

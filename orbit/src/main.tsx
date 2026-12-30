@@ -1,4 +1,4 @@
-import "@fontsource-variable/geist/wght.css";
+import "@fontsource-variable/libre-franklin/wght.css";
 import "./styles/base.css";
 import "./styles/shell.css";
 import "./styles/screens.css";
@@ -26,4 +26,10 @@ createRoot(document.getElementById("root")!).render(
     </QueryClientProvider>
   </StrictMode>,
 );
-if (import.meta.env.PROD) registerSW({ immediate: true });
+if (import.meta.env.PROD) registerSW({
+  immediate: true,
+  // An app on a home screen stays open for days, so it looks for a new version whenever it comes back into view.
+  onRegisteredSW(_url, worker) {
+    document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && void worker?.update().catch(() => undefined));
+  },
+});

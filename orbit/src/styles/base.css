@@ -1,34 +1,36 @@
 :root {
-  --void: #060a1c;
-  --deck: #0a1130;
-  --panel: #0e1638;
-  --glass: linear-gradient(160deg, rgb(48 72 160 / 0.26), rgb(18 28 74 / 0.4) 42%, rgb(13 21 56 / 0.52));
-  --float: rgb(17 27 70 / 0.78);
-  --raise: rgb(110 145 255 / 0.13);
-  --field: rgb(4 8 26 / 0.5);
-  --line: rgb(126 156 255 / 0.13);
-  --line-strong: rgb(126 156 255 / 0.28);
-  --shine: inset 0 1px 0 rgb(190 208 255 / 0.12);
-  --ink: #eaf0ff;
-  --ink-2: #aab8e0;
-  --ink-3: #8b9ac8;
-  --blue: #2962ff;
-  --accent: #4f7dff;
-  --accent-ink: #9ab6ff;
-  --accent-soft: rgb(62 108 255 / 0.2);
-  --warn: #ffc266;
-  --warn-soft: rgb(255 194 102 / 0.11);
-  --ice: #7cc4ff;
-  --up: #26d3a4;
-  --down: #ff6f87;
-  --up-flash: rgb(38 211 164 / 0.36);
-  --down-flash: rgb(255 95 122 / 0.36);
-  --sans: "Geist Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --void: #000;
+  --deck: #0a0a09;
+  --panel: #0c0c0b;
+  --head: #131312;
+  --glass: #0c0c0b;
+  --float: rgb(20 20 19 / 0.9);
+  --raise: rgb(255 248 235 / 0.06);
+  --field: #050505;
+  --line: #22211f;
+  --line-strong: #3b3934;
+  --shine: none;
+  --ink: #edeae3;
+  --ink-2: #b5b0a5;
+  --ink-3: #8f8a7f;
+  
+  --accent: #d8c3a0;
+  --accent-ink: #d8c3a0;
+  --on-accent: #14110b;
+  --accent-soft: rgb(216 195 160 / 0.14);
+  --warn: #e0aa58;
+  --warn-soft: rgb(224 170 88 / 0.08);
+  --ice: #cbbd9f;
+  --up: #4ab07c;
+  --down: #e5625a;
+  --up-flash: rgb(216 195 160 / 0.3);
+  --down-flash: rgb(229 98 90 / 0.3);
+  --sans: "Libre Franklin Variable", "Franklin Gothic Medium", "Helvetica Neue", Arial, sans-serif;
   --mono: var(--sans);
-  --round: 14px;
-  --round-s: 8px;
-  --control: 30px;
-  --gap: 8px;
+  --round: 3px;
+  --round-s: 2px;
+  --control: 28px;
+  --gap: 4px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   color-scheme: dark;
 }
@@ -39,7 +41,7 @@ body {
   background: var(--void);
   color: var(--ink);
   font: 400 13px/1.45 var(--sans);
-  letter-spacing: -0.003em;
+  
   -webkit-font-smoothing: antialiased;
   -webkit-text-size-adjust: 100%;
   overscroll-behavior: none;
@@ -50,7 +52,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 button { background: none; border: 0; padding: 0; cursor: pointer; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .panel:focus { outline: none; }
-::selection { background: var(--blue); color: #fff; }
+::selection { background: var(--accent); color: var(--on-accent); }
 * { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
 
 [data-dir="up"] { color: var(--up); }
@@ -66,7 +68,7 @@ input, select, textarea {
   font-size: 13px;
   transition: border-color 160ms, box-shadow 160ms;
 }
-input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgb(79 125 255 / 0.22); outline: none; }
+input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgb(216 195 160 / 0.22); outline: none; }
 option { background: var(--panel); }
 ::placeholder { color: var(--ink-3); opacity: 1; }
 
@@ -82,15 +84,15 @@ option { background: var(--panel); }
   white-space: nowrap;
   transition: background-color 160ms, border-color 160ms, box-shadow 160ms, scale 160ms var(--ease);
 }
-.btn:hover { background: rgb(110 145 255 / 0.22); border-color: rgb(140 170 255 / 0.45); }
+.btn:hover { background: rgb(216 195 160 / 0.22); border-color: rgb(216 195 160 / 0.45); }
 .btn:active, .group > button:active, .rail button:active { scale: 0.96; }
-.btn.primary { background: linear-gradient(180deg, #4377ff, var(--blue)); border-color: rgb(150 178 255 / 0.5); color: #fff; font-weight: 600; box-shadow: var(--shine), 0 6px 20px rgb(41 98 255 / 0.38); }
-.btn.primary:hover { box-shadow: var(--shine), 0 8px 28px rgb(41 98 255 / 0.6); }
+.btn.primary { background: var(--accent); border-color: rgb(216 195 160 / 0.5); color: var(--on-accent); font-weight: 600; }
+.btn.primary:hover { background: #e6d5b8; }
 .btn.danger { color: var(--down); }
 .btn:disabled { opacity: 0.6; cursor: progress; }
 .link { color: var(--ice); font: inherit; }
 .link:hover { text-decoration: underline; }
-.icon-btn { display: grid; place-items: center; width: 26px; height: 26px; color: var(--ink-3); border-radius: 7px; transition: color 140ms, background-color 140ms; }
+.icon-btn { display: grid; place-items: center; width: 26px; height: 26px; color: var(--ink-3); border-radius: var(--round-s); transition: color 140ms, background-color 140ms; }
 .icon-btn:hover { color: var(--ink); background: var(--raise); }
 .icon-btn svg { width: 14px; fill: none; stroke: currentColor; stroke-width: 1.4; }
 
