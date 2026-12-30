@@ -36,6 +36,21 @@ async function load<T>(source: string, url: string | URL, headers: Record<string
 export const getText = (source: string, url: string | URL, headers: Record<string, string> = {}, timeout = 12_000): Promise<string> => load(source, url, headers, timeout, (r) => r.text());
 export const getBytes = (source: string, url: string, headers: Record<string, string> = {}): Promise<Buffer> => load(source, url, headers, 20_000, async (r) => Buffer.from(await r.arrayBuffer()));
 
+/** The first `bytes` of an answer; the rest is not read. */
+export const getStart = (source: string, url: string, bytes: number, headers: Record<string, string> = {}): Promise<string> => load(source, url, headers, 20_000, async (r) => {
+  const reader = r.body!.getReader();
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  while (size < bytes) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parts.push(value);
+    size += value.length;
+  }
+  await reader.cancel().catch(() => {});
+  return Buffer.concat(parts).toString("utf8");
+});
+
 export async function getJson<T>(source: string, url: string | URL, headers: Record<string, string> = {}, timeout?: number): Promise<T> {
   const text = await getText(source, url, { accept: "application/json", ...headers }, timeout);
   try {

@@ -1,5 +1,6 @@
 /**
  * Makes server/data/holders from the quarterly 13F files of the SEC: per share the ten largest funds and their change.
+ * And server/data/funds.json: every fund that reports, and the ticker behind each security code (CUSIP).
  *   node scripts/update-holders.mts <newest.zip> <previous.zip> <finnhub-symbols.json>
  * The files are on https://www.sec.gov/data-research/sec-markets-data/form-13f-data-sets, about 100 MB each. That is too
  * much for a function on the server, so the short version is part of the code and is renewed four times a year.
@@ -26,7 +27,7 @@ async function table(zip: string, name: string, columns: string[], row: (values:
 const MONTHS = "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split(" ");
 const iso = (d: string) => `${d.slice(7)}-${String(MONTHS.indexOf(d.slice(3, 6)) + 1).padStart(2, "0")}-${d.slice(0, 2)}`;
 
-type Quarter = { period: string; shares: Map<string, Map<string, number>>; names: Map<string, string>; figis: Map<string, Map<string, number>> };
+type Quarter = { period: string; shares: Map<string, Map<string, number>>; names: Map<string, string>; values: Map<string, number>; figis: Map<string, Map<string, number>> };
 async function quarter(zip: string): Promise<Quarter> {
   const filings = new Map<string, { cik: string; period: string; filed: string; type: string }>();
   const count = new Map<string, number>();
@@ -48,6 +49,9 @@ async function quarter(zip: string): Promise<Quarter> {
   for (const [id, f] of filings)
     if (f.period === period && !additions.has(id) && (!full.has(f.cik) || f.filed >= filings.get(full.get(f.cik)!)!.filed)) full.set(f.cik, id);
   const use = new Set([...full.values(), ...[...additions].filter((id) => filings.get(id)?.period === period)]);
+  const values = new Map<string, number>();
+  const main = new Map([...full].map(([cik, id]) => [id, cik]));
+  await table(zip, "SUMMARYPAGE", ["ACCESSION_NUMBER", "TABLEVALUETOTAL"], ([id, value]) => { if (main.has(id!)) values.set(main.get(id!)!, Number(value) || 0); });
   const shares: Quarter["shares"] = new Map();
   const figis: Quarter["figis"] = new Map();
   await table(zip, "INFOTABLE", ["ACCESSION_NUMBER", "CUSIP", "FIGI", "SSHPRNAMT", "SSHPRNAMTTYPE", "PUTCALL"], ([id, cusip, figi, amount, kind, option]) => {
@@ -61,7 +65,7 @@ async function quarter(zip: string): Promise<Quarter> {
       f.set(figi, (f.get(figi) ?? 0) + 1);
     }
   });
-  return { period, shares, names, figis };
+  return { period, shares, names, values, figis };
 }
 
 const [now, before] = await Promise.all([quarter(newest), quarter(previous)]);
@@ -73,11 +77,14 @@ const median = (list: number[]) => list.sort((a, b) => a - b)[list.length >> 1] 
 const title = (name: string) => (name === name.toUpperCase() ? name.toLowerCase().replace(/(^|[\s/&(.-])([a-z])/g, (_, a: string, b: string) => a + b.toUpperCase()).replace(/\b(Llc|Lp|Llp|Na|Ubs|Fmr|Plc|Sa|Ag|Nv)\b/g, (w) => w.toUpperCase()) : name);
 type Row = { funds: number; shares: number; comparable: boolean; top: [name: string, shares: number, before: number | null][] };
 const files = new Map<string, Record<string, Row>>();
+const codes: Record<string, string> = {};
 let known = 0;
 for (const [cusip, holders] of now.shares) {
   const figi = [...(now.figis.get(cusip) ?? [])].sort((a, b) => b[1] - a[1]).find(([f]) => symbols.has(f))?.[0];
-  if (!figi || holders.size < 5) continue;
+  if (!figi) continue;
   const symbol = symbols.get(figi)!;
+  codes[cusip] = symbol;
+  if (holders.size < 5) continue;
   const old = before.shares.get(cusip);
   // After a stock split every fund has "bought" or "sold"; then the quarters cannot be compared.
   const ratio = old ? median([...holders].flatMap(([cik, n]) => (old.get(cik) ? [n / old.get(cik)!] : []))) : 0;
@@ -96,4 +103,7 @@ const folder = new URL("../server/data/holders/", import.meta.url);
 mkdirSync(folder, { recursive: true });
 for (const [letter, rows] of files)
   writeFileSync(new URL(`${letter}.json`, folder), JSON.stringify({ period: now.period, before: before.period, rows: Object.fromEntries(Object.entries(rows).sort(([a], [b]) => a.localeCompare(b))) }));
-console.log(`${known} shares, ${now.period} against ${before.period}`);
+// A fund without a value reports through another one; there is nothing to show for it.
+const funds = [...now.values].filter(([, value]) => value > 0).sort((a, b) => b[1] - a[1]).map(([cik]) => [Number(cik), title(now.names.get(cik) ?? cik).slice(0, 60)]);
+writeFileSync(new URL("../funds.json", folder), JSON.stringify({ period: now.period, funds, codes }));
+console.log(`${funds.length} funds, ${Object.keys(codes).length} codes, ${known} shares, ${now.period} against ${before.period}`);

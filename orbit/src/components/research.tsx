@@ -1,18 +1,16 @@
 import { useMemo } from "react";
-import type { Analysts } from "../../shared/company";
 import type { Macro } from "../../shared/macro";
 import { type Expiry, type Relation } from "../../shared/research";
 import { earningsMove } from "../../shared/options";
-import { useAnalysts, useBorrow, useCredit, useFilings, useOptions, useReport, useRevisions } from "../api/company";
+import { useAnalysts, useBorrow, useCredit, useFilings, useOptions, useReport } from "../api/company";
 import { type Day, mean, reactions } from "../lib/analysis";
-import { compact, direction, num, pct, price, signed } from "../lib/format";
+import { compact, day, direction, num, pct, price, shortDay, signed } from "../lib/format";
 import { NEW_YORK, wallClock } from "../lib/marketHours";
 import { useView } from "../state/view";
 import { AmountBars, Bars } from "./Bars";
 import { External } from "./External";
 import { useCandles } from "./LiveChart";
 import { Loading } from "./Panel";
-import { day, short } from "./ownership";
 import { Await, Source } from "./tabs";
 
 const around = (move: number) => `±\u00a0${num(move, 1)}%`;
@@ -94,7 +92,7 @@ export function OptionsTab({ symbol }: { symbol: string }) {
                   <div><dt>Echt, laatste maand</dt><dd>{o.realized === null ? "–" : `${num(o.realized, 1)}%`}</dd></div>
                   <div><dt>Eigen metingen</dt><dd>{o.history.length}</dd></div>
                 </dl>
-                {o.history.length > 1 && <Bars title="Verwachte beweeglijkheid per jaar, in procent" format={(v) => num(v, 0)} bars={o.history.slice(-10).map((h) => ({ key: h.day, label: short(h.day), value: h.iv, note: day(h.day) }))} />}
+                {o.history.length > 1 && <Bars title="Verwachte beweeglijkheid per jaar, in procent" format={(v) => num(v, 0)} bars={o.history.slice(-10).map((h) => ({ key: h.day, label: shortDay(h.day), value: h.iv, note: day(h.day) }))} />}
                 <p className="hint">Beweeglijkheid per jaar, zodat je ze kunt vergelijken. {before.length >= 20 && o.iv30 !== null ? `Op ${num((before.filter((h) => h.iv < o.iv30!).length / before.length) * 100, 0)}% van mijn ${before.length} eerdere meetdagen was de verwachting lager dan nu.` : "Oude waarden zijn niet gratis te krijgen. Daarom meet ik elke beursdag zelf voor je lijsten en portefeuille. Na een maand zie je of het nu hoog of laag is."}</p>
               </section>
               <Source name="Alpaca, indicatieve optieprijzen" at={o.fetchedAt}>De gratis prijzen zijn vertraagd en wijken iets af van de beurs. Gerekend met de koers van {day(o.priceDay)}: {price(o.price)}.</Source>
@@ -145,6 +143,7 @@ export function ReportTab({ symbol }: { symbol: string }) {
             </section>
             <section>
               <h3>Genoemde bedrijven</h3>
+              <p><button className="link" type="button" onClick={() => useView.setState({ tab: "relaties" })}>Bekijk ze op de kaart</button></p>
               {r.relations.length === 0 && <p className="hint">Er staan geen andere beursbedrijven als klant, leverancier of concurrent in het verslag.</p>}
               {ROLES.map(([roles, title]) => {
                 const list = r.relations.filter((x) => roles.includes(x.role));
@@ -232,40 +231,11 @@ export function BorrowPart({ symbol }: { symbol: string }) {
             <div><dt>Niet op tijd geleverd</dt><dd>{last ? compact(last.shares) : "0"}</dd></div>
             <div><dt>Gemeten op</dt><dd>{last ? day(last.date) : b.failsUntil ? day(b.failsUntil) : "–"}</dd></div>
           </dl>
-          {b.fails.length > 1 && <Bars title="Niet op tijd geleverde aandelen, in duizend" format={(v) => num(v, v >= 100 ? 0 : 1)} bars={b.fails.slice(-10).map((f) => ({ key: f.date, label: short(f.date), value: f.shares / 1000, note: day(f.date) }))} />}
+          {b.fails.length > 1 && <Bars title="Niet op tijd geleverde aandelen, in duizend" format={(v) => num(v, v >= 100 ? 0 : 1)} bars={b.fails.slice(-10).map((f) => ({ key: f.date, label: shortDay(f.date), value: f.shares / 1000, note: day(f.date) }))} />}
           <p className="hint">Of lenen makkelijk is, zegt Alpaca over zijn eigen voorraad. De rente die je voor het lenen betaalt, zit alleen in betaalde bronnen. Een groot of oplopend aantal niet geleverde aandelen kan wijzen op schaarste, maar komt ook door gewone vertraging. Het is de stand per dag, dus tel de dagen niet op.</p>
           <p className="source">Bron: Alpaca en SEC (fails-to-deliver){b.failsUntil && `, bekend tot ${day(b.failsUntil)}`}. De SEC publiceert dit twee tot vier weken later.</p>
         </>
       )}
-    </section>
-  );
-}
-
-const positive = (r: Analysts["ratings"][number]) => ((r.strongBuy + r.buy) / (r.strongBuy + r.buy + r.hold + r.sell + r.strongSell)) * 100;
-export function RevisionsPart({ symbol, ratings }: { symbol: string; ratings: Analysts["ratings"] }) {
-  const { data, error } = useRevisions(symbol);
-  const current = data?.estimates.at(-1);
-  const [first, last] = [current?.points[0], current?.points.at(-1)];
-  const change = (a: number | null | undefined, b: number | null | undefined) => (typeof a === "number" && typeof b === "number" && a !== 0 ? ((b - a) / Math.abs(a)) * 100 : null);
-  const [old, now] = [ratings[0], ratings.at(-1)];
-  return (
-    <section>
-      <h3>Bijgestelde verwachtingen</h3>
-      {error ? <p className="hint">{error.message}</p> : !data ? <Loading /> : !current || !first || !last ? <p className="hint">Finnhub heeft nog geen verwachting voor de volgende cijfers van {symbol}.</p> : (
-        <>
-          <div className="scroll-x" tabIndex={0}>
-            <table className="data">
-              <thead><tr><th>K{current.quarter} {current.year}</th><th>Eerst</th><th>Nu</th><th>Verschil</th></tr></thead>
-              <tbody>
-                <tr><th scope="row">Winst/aandeel</th><td>{num(first.eps)}</td><td>{num(last.eps)}</td><td data-dir={direction(change(first.eps, last.eps))}>{pct(change(first.eps, last.eps), 1)}</td></tr>
-                <tr><th scope="row">Omzet</th><td>{compact(first.revenue)}</td><td>{compact(last.revenue)}</td><td data-dir={direction(change(first.revenue, last.revenue))}>{pct(change(first.revenue, last.revenue), 1)}</td></tr>
-              </tbody>
-            </table>
-          </div>
-          <p className="hint">{current.points.length > 1 ? `Eerste meting op ${day(first.day)}, laatste wijziging op ${day(last.day)}, ${current.points.length - 1} keer bijgesteld.` : `Sinds ${day(first.day)} niet gewijzigd.`} Oude verwachtingen zijn niet gratis te krijgen. Daarom noteer ik ze elke beursdag zelf voor je lijsten en portefeuille.</p>
-        </>
-      )}
-      {old && now && old !== now && <p>Koopadviezen: {num(positive(old), 0)}% in {old.period.slice(0, 7).split("-").reverse().join("-")}, nu {num(positive(now), 0)}%.</p>}
     </section>
   );
 }

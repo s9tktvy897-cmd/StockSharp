@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { inRegularSession } from "../lib/candles";
-import { compact, dateTime, direction, num, pct, price, time } from "../lib/format";
+import { compact, dateTime, day, direction, num, pct, price, time } from "../lib/format";
 import { NEW_YORK, marketStatus, wallClock } from "../lib/marketHours";
-import { EMPTY, type Tape, type TapeTrade, addToTape, periods } from "../lib/tape";
+import { EMPTY, type Tape, type TapeTrade, addToTape, impact, periods } from "../lib/tape";
+import { useBlocks } from "../api/company";
 import { type ProfileRow, distancePct, volumeProfile } from "../lib/vwap";
 import type { Trade } from "../lib/candles";
 import { onTrades } from "../state/feed";
@@ -57,6 +58,30 @@ function Profile({ rows, last }: { rows: ProfileRow[]; last: number | undefined 
   );
 }
 
+function BlockTrades({ symbol }: { symbol: string }) {
+  const query = useBlocks(symbol);
+  return (
+    <section>
+      <h3>Grote blokken</h3>
+      <Await query={query} title="De blokken kunnen niet laden">
+        {(b) => b.blocks.length === 0 ? <p>Geen blokken in de drukste minuten van {day(b.day)}.</p> : (
+          <>
+            <dl className="facts">
+              <div><dt>Blokken gevonden</dt><dd>{num(b.count, 0)}</dd></div>
+              <div><dt>Buiten de beurs</dt><dd>{b.offShare === null ? "–" : `${num(b.offShare, 0)}%`}</dd></div>
+            </dl>
+            <table className="data tape-table">
+              <thead><tr><th>Tijd</th><th>Prijs</th><th>Aantal</th><th>Bedrag</th><th>Waar</th></tr></thead>
+              <tbody>{b.blocks.slice(0, 12).map((t, i) => <tr key={i}><td>{time(t.time, true)}</td><td>{price(t.price)}</td><td>{num(t.size, 0)}</td><td>$ {compact(t.price * t.size)}</td><td>{t.off ? "Buiten de beurs" : "Beurs"}</td></tr>)}</tbody>
+            </table>
+            <p className="source">Bron: Alpaca, alle beurzen, {day(b.day)} tot {time(b.until)}. Een blok is minstens 10.000 aandelen of $ 200.000. Gezocht in de {b.minutes} drukste minuten, samen {num(b.covered, 0)}% van het volume. Rond 15.30 en 22.00 uur zijn het vaak de openings- en slotveiling. Of een blok gekocht of verkocht is, staat er niet bij.</p>
+          </>
+        )}
+      </Await>
+    </section>
+  );
+}
+
 export function LiveTab({ symbol }: { symbol: string }) {
   const query = useCandles(symbol, "1m");
   const quote = useQuote(symbol);
@@ -68,6 +93,7 @@ export function LiveTab({ symbol }: { symbol: string }) {
   }, [query.data]);
   const rows = useMemo(() => periods(session, [["Hele beursdag", 24 * 60], ["Laatste uur", 60], ["Laatste kwartier", 15]]), [session]);
   const profile = useMemo(() => volumeProfile(session, 28), [session]);
+  const moves = useMemo(() => impact(session), [session]);
   const open = marketStatus(NEW_YORK, Date.now()).phase !== "gesloten";
   const wait = open ? "Wachten op de volgende transactie." : "De beurs is dicht. Tijdens de handel verschijnen de transacties hier vanzelf.";
   return (
@@ -90,9 +116,17 @@ export function LiveTab({ symbol }: { symbol: string }) {
               <Profile rows={profile} last={quote?.last} />
               <p className="source">Beursdag tot {dateTime(session.at(-1)!.time)}. Bron: {data.source}.{data.iexFrom !== null && ` Volume vanaf ${time(data.iexFrom)} is van één beurs, dus te laag.`} De witte streep is de koers van nu.</p>
             </section>
+            <section>
+              <h3>Minuten met de meeste invloed op de koers</h3>
+              <table className="data tape-table">
+                <thead><tr><th>Tijd</th><th>Verandering</th><th>Volume</th><th>Deel van de dag</th></tr></thead>
+                <tbody>{moves.map((m) => <tr key={m.time}><td>{time(m.time)}</td><td data-dir={direction(m.change)}>{pct(m.change)}</td><td>{compact(m.volume)}</td><td>{num(m.part, 1)}%</td></tr>)}</tbody>
+              </table>
+            </section>
           </>
         )}
       </Await>
+      <BlockTrades symbol={symbol} />
       <div className="live-lists">
         <Trades title="Transacties" list={tape.latest} hint={wait} />
         <Trades title="Grootste transacties" list={tape.largest} hint={wait} />

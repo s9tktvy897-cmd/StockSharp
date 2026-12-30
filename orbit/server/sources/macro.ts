@@ -36,7 +36,7 @@ const FRED: { id: string; label: string; unit: "%" | "punten"; yearly?: boolean;
   { id: "BAMLH0A0HYM2", label: "Kredietopslag van risicovolle bedrijven", unit: "%", back: 21 },
   { id: "VIXCLS", label: "VIX, slotstand", unit: "punten", back: 21 },
 ];
-const observations = (csv: string) => rows(csv).slice(1).map((r) => ({ date: r[0] ?? "", value: Number.parseFloat(r[1] ?? "") })).filter((r) => Number.isFinite(r.value));
+export const observations = (csv: string) => rows(csv).slice(1).map((r) => ({ date: r[0] ?? "", value: Number.parseFloat(r[1] ?? "") })).filter((r) => Number.isFinite(r.value));
 /** Per week, on the Wednesday of the balance sheet. WALCL and WTREGEN are in millions, RRPONTSYD is in billions of dollars. */
 export function toLiquidity(balance: string, treasury: string, repo: string): Macro["liquidity"] {
   const [cash, parked] = [observations(treasury), observations(repo)];

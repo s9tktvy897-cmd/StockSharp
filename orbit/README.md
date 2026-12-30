@@ -18,6 +18,7 @@ nergens orders plaatsen en geeft geen koop- of verkoopadvies.
 | 9. Nieuw uiterlijk en hulpmiddelen | Klaar. Zwart met wit, een tekenbalk naast de grafiek, posities, prognose en bandbreedte |
 | 10. Extra onderzoek | Opties, schuld, jaarverslagen, leenbaarheid, bijgestelde verwachtingen en geld in het systeem. SEC en FRED getest met echte cijfers. De opties en leenbaarheid van Alpaca nog niet |
 | 11. Opbouw en wereldbol | Klaar. Marktmonitor boven de grafiek, gegevens rechts, tabblad Live, aardbol met satellietbeelden en nieuws in kleur |
+| 12. Functies van een Bloomberg-terminal | Macro, Fondsen, Overnames, Begrippen, tabblad Relaties, en grote blokken in het tabblad Live |
 
 Een scherm zonder aangesloten bron zegt dat ook. Er staan nergens verzonnen koersen of berichten.
 
@@ -34,6 +35,23 @@ te trekken of te wissen.
 - **Prognose:** teken zelf waar je de koers verwacht. De kaart telt hoe vaak zo'n beweging eerder voorkwam.
 - **Bandbreedte** (onder Indicatoren): waar de koers in 68% en 95% van de eerdere gevallen bleef, tot 30 candles vooruit.
 - Verder: trendlijn, straal, kanaal, Fibonacci, rechthoek, meten, VWAP vanaf een candle, magneet, Bollinger en log-schaal.
+
+## Codes van een Bloomberg-terminal
+
+Typ ze in de zoekbalk. Met "bij een aandeel" zet je het symbool ervoor, zoals `NVDA FA`.
+
+| Code | Waar in ORBIT |
+|---|---|
+| `FLDS` | Begrippen |
+| `FA`, `OWN`, `IP`, `SI`, `RMAP` | Bij een aandeel: Cijfers, Insiders en fondsen (twee keer), Short, Relaties |
+| `MBTR`, `AQR` | Bij een aandeel: Live, met grote blokken en de minuten die de koers het meest bewogen |
+| `HFS` | Fondsen |
+| `MARB` | Overnames |
+| `ECTR`, `CCRV`, `YAS`, `DEBT` | Macro |
+| `AGENDA`, `SRCH`, `PORT`, `BMAP` | Agenda (bij Bloomberg `ECO`), Screener, Portefeuille, Wereld |
+
+`ECO`, `IP`, `SI`, `FA` en `OWN` zijn ook symbolen van echte bedrijven. Los getypt openen ze dus dat bedrijf.
+Niet mogelijk: `BI` (betaald onderzoek van Bloomberg zelf) en `MSG` (chat tussen klanten van Bloomberg).
 
 ## Op je eigen computer draaien
 
@@ -91,7 +109,8 @@ Start daarna een nieuwe deploy en kies in de app **Instellingen** en **Verbindin
   wachtwoord maakt alle oude sessies ongeldig.
 - Na 5 mislukte pogingen in een kwartier wordt een adres geblokkeerd. Netlify begrenst ook het aantal per minuut.
 - Elke functie behalve inloggen weigert verzoeken zonder sessie. Een test controleert dat voor elk bestand
-  in `netlify/functions`, dus ook voor nieuwe. Alleen `daily-log` heeft geen sessie: Netlify start die zelf en hij heeft geen adres.
+  in `netlify/functions`, dus ook voor nieuwe. Alleen `daily-log` en `warm`
+  hebben geen sessie: Netlify start die zelf en ze hebben geen adres.
 - **De sleutel van Finnhub komt in je browser.** De live verbinding van Finnhub accepteert de sleutel alleen in het
   adres, dus je browser moet hem kennen. Je krijgt hem alleen na inloggen, en hij blijft alleen in het geheugen.
   Wie op jouw ingelogde apparaat meekijkt, kan hem zien. De sleutel geeft alleen toegang tot koersen, en je kunt hem
@@ -128,8 +147,20 @@ het apparaat dat als laatste opslaat.
 - Fondsen (Form 13F) staan als bestand in de app, omdat de SEC ze per kwartaal in één groot pakket geeft. Ze komen tot 45
   dagen na het kwartaal binnen. Elk kwartaal bijwerken:
   1. Download de nieuwste twee pakketten van <https://www.sec.gov/data-research/sec-markets-data/form-13f-data-sets>.
-  2. Draai `node scripts/update-holders.mts <nieuwste.zip> <vorige.zip> <symbolen.json>`. Bovenin het script staat hoe je
+  2. Dit werkt ook het scherm Fondsen bij (de lijst met fondsen en welk symbool bij welk nummer hoort).
+     Draai `node scripts/update-holders.mts <nieuwste.zip> <vorige.zip> <symbolen.json>`. Bovenin het script staat hoe je
      aan de lijst met symbolen komt.
+- Scherm Fondsen: de posities zelf komen per fonds direct van de SEC. Shortposities, obligaties en aandelen buiten de VS
+  hoeven fondsen niet te melden.
+- Overnames: ORBIT leest het bod uit de tekst van het SEC-document. Dat kan fout gaan, dus het document staat erbij. Een bod
+  komt pas in de lijst als dat document er is, vaak enkele weken na het nieuws.
+- Grote blokken: gezocht in de 12 drukste minuten van de laatste beursdag, minstens 15 minuten oud. Er staat niet bij of er
+  gekocht of verkocht werd.
+- Termijncurves: futures zijn niet gratis. ORBIT vergelijkt een fonds in de eerstvolgende maand met een fonds dat over
+  twaalf maanden spreidt.
+- Staatsschuld: per groep schuldeisers, niet per land. De site met cijfers per land is hier niet bereikbaar.
+- Trage cijfers (economie, jaarcijfers, fondsen) blijven tot drie dagen op je apparaat bewaard, zodat schermen meteen openen.
+  Koersen en gegevens van je portefeuille horen daar niet bij, en uitloggen wist alles.
 - Politici: alleen het Huis van Afgevaardigden. De Senaat geeft zijn meldingen pas na het accepteren van voorwaarden,
   dus die ontbreekt. Meldingen op papier zijn niet te lezen.
 - Bezoeken aan Wikipedia: tijdens het bouwen weigerde Wikipedia de verzoeken, omdat er te veel van hetzelfde adres kwamen.

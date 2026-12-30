@@ -8,11 +8,10 @@ import { finite, getJson, requireKey } from "./upstream.ts";
 
 const NAME = "Alpaca";
 /** The free plan gives data of all exchanges once it is 15 minutes old. One minute extra for clock differences. */
-const SIP_DELAY = 16 * 60_000;
+export const SIP_DELAY = 16 * 60_000;
 const MAX_PAGES = 4;
 
-type RawBar = { t?: string; vw?: unknown; o?: unknown; h?: unknown; l?: unknown; c?: unknown; v?: unknown };
-type RawBars = { bars?: Record<string, RawBar[] | undefined> | null; next_page_token?: string | null };
+export type RawBar = { t?: string; vw?: unknown; o?: unknown; h?: unknown; l?: unknown; c?: unknown; v?: unknown };
 
 function toCandle(raw: RawBar): Candle | null {
   const time = Date.parse(raw.t ?? "");
@@ -26,25 +25,23 @@ export const alpacaHeaders = (): Record<string, string> => ({
   "APCA-API-SECRET-KEY": requireKey(env("ALPACA_API_SECRET_KEY"), NAME, "ALPACA_API_SECRET_KEY"),
 });
 
-/** One or more symbols at once; the source spreads the rows over pages. */
-async function manyBars(symbols: readonly string[], timeframe: string, feed: "sip" | "iex", start: number, end: number, maxPages = MAX_PAGES): Promise<Map<string, RawBar[]>> {
+/** Bars or trades of one or more symbols; the source spreads the rows over pages. */
+export async function alpacaPages<T>(kind: "bars" | "trades", params: Record<string, string>, maxPages = MAX_PAGES): Promise<Map<string, T[]>> {
   const headers = alpacaHeaders();
-  const out = new Map<string, RawBar[]>();
+  const out = new Map<string, T[]>();
   let token: string | null | undefined;
   for (let page = 0; page < maxPages; page++) {
-    const url = new URL("https://data.alpaca.markets/v2/stocks/bars");
-    const params: Record<string, string> = {
-      symbols: symbols.join(","), timeframe, feed, adjustment: "split", limit: "10000", sort: "asc",
-      start: new Date(start).toISOString(), end: new Date(end).toISOString(), ...(token ? { page_token: token } : {}),
-    };
-    for (const [name, value] of Object.entries(params)) url.searchParams.set(name, value);
-    const raw = await getJson<RawBars>(NAME, url, headers);
-    for (const [symbol, list] of Object.entries(raw.bars ?? {})) if (list) out.set(symbol, [...(out.get(symbol) ?? []), ...list]);
+    const url = new URL(`https://data.alpaca.markets/v2/stocks/${kind}`);
+    for (const [name, value] of Object.entries({ limit: "10000", sort: "asc", ...params, ...(token ? { page_token: token } : {}) })) url.searchParams.set(name, value);
+    const raw = await getJson<{ next_page_token?: string | null } & Partial<Record<"bars" | "trades", Record<string, T[] | undefined> | null>>>(NAME, url, headers);
+    for (const [symbol, list] of Object.entries(raw[kind] ?? {})) if (list) out.set(symbol, [...(out.get(symbol) ?? []), ...list]);
     token = raw.next_page_token;
     if (!token) return out;
   }
   return out;
 }
+export const manyBars = (symbols: readonly string[], timeframe: string, feed: "sip" | "iex", start: number, end: number, maxPages = MAX_PAGES): Promise<Map<string, RawBar[]>> =>
+  alpacaPages<RawBar>("bars", { symbols: symbols.join(","), timeframe, feed, adjustment: "split", start: new Date(start).toISOString(), end: new Date(end).toISOString() }, maxPages);
 async function bars(symbol: string, timeframe: string, feed: "sip" | "iex", start: number, end: number): Promise<Candle[]> {
   return ((await manyBars([symbol], timeframe, feed, start, end)).get(symbol) ?? []).flatMap((b) => toCandle(b) ?? []);
 }
@@ -90,7 +87,7 @@ export async function olderCandles(symbol: string, key: PlanKey, before: number)
   });
 }
 
-const newYorkDay = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" });
+export const newYorkDay = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" });
 /** A good year of days for several shares, all exchanges, at least 15 minutes old. With the VWAP of each day. */
 export async function daily(symbols: readonly string[], now = Date.now()): Promise<Record<string, DailyRow[]>> {
   const list = [...symbols].sort();

@@ -36,6 +36,10 @@ export default defineConfig({
     }),
   ],
   server: { proxy: { "/api": "http://localhost:8888" } },
-  build: { target: "es2023" },
+  build: {
+    target: "es2023",
+    // The libraries change rarely, so after an update of the app a browser only has to fetch the app itself.
+    rolldownOptions: { output: { codeSplitting: { groups: [{ name: "charts", test: /node_modules[\\/](lightweight-charts|fancy-canvas)/ }, { name: "react", test: /node_modules[\\/](react|react-dom|scheduler|zustand|@tanstack)[\\/]/ }] } } },
+  },
   test: { include: ["tests/unit/**/*.test.ts"] },
 });

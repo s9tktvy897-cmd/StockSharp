@@ -2,7 +2,7 @@ import { type ReactNode, useMemo, useState } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { type FigureKey, LINES, type Line, type Statement } from "../../shared/company";
 import { useAnalysts, useCompany, useNewsOf, useStatements } from "../api/company";
-import { compact, date, dateTime, direction, num, pct, price, signed } from "../lib/format";
+import { compact, dateTime, day, direction, num, pct, price, signed } from "../lib/format";
 import { mergeNews } from "../lib/news";
 import { useQuote } from "../state/quotes";
 import { useView } from "../state/view";
@@ -12,7 +12,7 @@ import { External, forecastUrl } from "./External";
 import { NewsList } from "./NewsList";
 import { Peers } from "./Peers";
 import { Loading, Message } from "./Panel";
-import { RevisionsPart } from "./research";
+import { RevisionsPart } from "./Revisions";
 import { Widget } from "./Widget";
 
 /** Loading, failure with the reason, or the content. */
@@ -25,7 +25,6 @@ export const Source = ({ name, at, children }: { name: string; at: number; child
   <p className="source">Bron: {name}, opgehaald {dateTime(at)}. {children}</p>
 );
 
-const day = (iso: string) => date(Date.parse(`${iso}T12:00:00Z`));
 const HOUR_TEXT = { voor: ", voor opening", na: ", na sluiting", tijdens: ", tijdens de beurs" } as const;
 
 const countries = new Intl.DisplayNames("nl", { type: "region" });

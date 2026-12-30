@@ -80,11 +80,12 @@ describe("password and session", () => {
 describe("functions", () => {
   const files = readdirSync(FOLDER).filter((f) => f.endsWith(".mts"));
   /** Runs on a schedule. Netlify gives such a function no address, which holds only without a path. */
-  it("keeps the scheduled function off the internet", async () => {
-    const { config } = (await import(new URL("daily-log.mts", FOLDER).href)) as { config: object };
+  const SCHEDULED = ["daily-log.mts", "warm.mts"];
+  it.each(SCHEDULED)("keeps the scheduled function %s off the internet", async (file) => {
+    const { config } = (await import(new URL(file, FOLDER).href)) as { config: object };
     expect(Object.keys(config)).toEqual(["schedule"]);
   });
-  it.each(files.filter((f) => f !== "login.mts" && f !== "daily-log.mts"))("%s refuses a request without a session", async (file) => {
+  it.each(files.filter((f) => f !== "login.mts" && !SCHEDULED.includes(f)))("%s refuses a request without a session", async (file) => {
     const fn = await load(file);
     for (const headers of [{} as Record<string, string>, { cookie: `${COOKIE_NAME}=abc.def` }]) {
       const res = await fn(request("/api/x", "GET", undefined, headers), context());

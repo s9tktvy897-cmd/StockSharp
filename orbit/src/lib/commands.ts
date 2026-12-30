@@ -2,8 +2,8 @@ import { parseNumber } from "./format";
 
 export type Screen =
   | "terminal" | "grafieken" | "heatmap" | "sectoren" | "nieuws" | "wereld"
-  | "agenda" | "screener" | "radar" | "portefeuille" | "alerts" | "instellingen";
-export type Tab = "overzicht" | "live" | "nieuws" | "cijfers" | "analisten" | "insiders" | "opties" | "short" | "schuld" | "jaarverslag" | "notities" | "waarom";
+  | "agenda" | "screener" | "radar" | "macro" | "fondsen" | "overnames" | "portefeuille" | "alerts" | "begrippen" | "instellingen";
+export type Tab = "overzicht" | "live" | "nieuws" | "cijfers" | "analisten" | "insiders" | "opties" | "short" | "schuld" | "jaarverslag" | "relaties" | "notities" | "waarom";
 export const TIMEFRAMES = ["1m", "5m", "15m", "30m", "1u", "4u", "1D", "1W", "1M"] as const;
 export type Timeframe = (typeof TIMEFRAMES)[number];
 
@@ -24,11 +24,16 @@ export const SCREEN_WORDS: Record<string, Screen> = {
   TERMINAL: "terminal", GRAFIEK: "grafieken", HEAT: "heatmap", SECTOR: "sectoren", NIEUWS: "nieuws",
   WERELD: "wereld", AGENDA: "agenda", SCREEN: "screener", RADAR: "radar", PORT: "portefeuille",
   ALERTS: "alerts", INSTEL: "instellingen",
+  MACRO: "macro", FONDSEN: "fondsen", OVERNAMES: "overnames", BEGRIPPEN: "begrippen",
+  // The codes of a Bloomberg terminal, as far as they are not the ticker of a listed company (ECO, IP, SI, FA and OWN are).
+  HFS: "fondsen", MARB: "overnames", ECTR: "macro", CCRV: "macro", DEBT: "macro", YAS: "macro", FLDS: "begrippen", BMAP: "wereld", SRCH: "screener",
   // The names on the tabs work too. They are too long to be tickers.
   GRAFIEKEN: "grafieken", HEATMAP: "heatmap", SECTOREN: "sectoren", SCREENER: "screener", PORTEFEUILLE: "portefeuille", INSTELLINGEN: "instellingen",
 };
 const TAB_WORDS: Record<string, Tab> = {
   OVERZICHT: "overzicht", NIEUWS: "nieuws", CIJFERS: "cijfers", RATINGS: "analisten", INSIDER: "insiders",
+  RELATIES: "relaties",
+  DES: "overzicht", CN: "nieuws", FA: "cijfers", ANR: "analisten", OWN: "insiders", IP: "insiders", SI: "short", RMAP: "relaties", MBTR: "live", AQR: "live",
   LIVE: "live", SHORT: "short", OPTIES: "opties", SCHULD: "schuld", JAARVERSLAG: "jaarverslag", VERSLAG: "jaarverslag", NOTITIES: "notities", WAAROM: "waarom",
 };
 
@@ -44,6 +49,7 @@ export const HELP: readonly { input: string; result: string }[] = [
   { input: "NVDA LIVE", result: "Transacties, VWAP en volume per prijs van vandaag" },
   { input: "NVDA OPTIES", result: "Verwachte beweging en angst in de opties" },
   { input: "NVDA JAARVERSLAG", result: "Nieuwe risico's, klanten en leveranciers" },
+  { input: "NVDA RELATIES", result: "Kaart van klanten, leveranciers en concurrenten" },
   { input: "NVDA SCHULD", result: "Schulden, rente en kredietopslag" },
   { input: "NVDA WAAROM", result: "Mogelijke oorzaken van de beweging" },
   { input: "VS NVDA AMD", result: "Vergelijkt twee aandelen" },
@@ -51,6 +57,9 @@ export const HELP: readonly { input: string; result: string }[] = [
   { input: "ALERT NVDA > 150", result: "Prijsalert boven (>) of onder (<) een niveau" },
   { input: "ALERT NVDA 5%", result: "Alert bij een dagbeweging groter dan 5%" },
   { input: "RADAR", result: "Opent de radar" },
+  { input: "MACRO, FONDSEN, OVERNAMES, BEGRIPPEN", result: "Opent dat scherm" },
+  { input: "NVDA FA, OWN, SI, RMAP, MBTR", result: "Codes van Bloomberg werken ook, met een aandeel ervoor" },
+  { input: "HFS, MARB, YAS, DEBT, ECTR, CCRV, FLDS", result: "Codes van Bloomberg die een scherm openen" },
   { input: "HEAT, SECTOR, NIEUWS, WERELD, AGENDA, SCREEN, PORT", result: "Opent dat scherm" },
   { input: "$PORT", result: "Dollarteken ervoor: altijd een ticker, ook als het woord een commando is" },
   { input: "HELP", result: "Toont deze lijst" },
@@ -92,6 +101,7 @@ export function parseCommand(input: string): Command {
 
   if (head === "HELP" && words.length === 1) return { kind: "help" };
   if (words.length === 1 && Object.hasOwn(SCREEN_WORDS, head)) return { kind: "screen", screen: SCREEN_WORDS[head]! };
+  if (words.length === 1 && ["RMAP", "MBTR", "AQR"].includes(head)) return error(`Typ er een aandeel voor, zoals NVDA ${head}.`);
   if (head === "ALERT") return parseAlert(input.trim().slice(first.length).trim());
   if (head === "ADD" && second) {
     const symbol = words.length === 2 ? parseSymbol(second) : null;

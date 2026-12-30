@@ -1,10 +1,9 @@
 import { type FormEvent, useMemo, useState } from "react";
 import { useCompanies, useRate } from "../api/company";
 import { Cohesion } from "../components/Cohesion";
-import { day } from "../components/ownership";
 import { Message, Panel } from "../components/Panel";
 import { parseSymbol } from "../lib/commands";
-import { direction, money, num, parseNumber, pct, price } from "../lib/format";
+import { day, direction, money, num, parseNumber, pct, price } from "../lib/format";
 import { wallClock } from "../lib/marketHours";
 import { type Currency, PortfolioError, type Position, type Transaction, dayResultUsd, positions, shares, sortTransactions, valuate } from "../lib/portfolio";
 import { SECTORS, sectorOf } from "../lib/sectors";

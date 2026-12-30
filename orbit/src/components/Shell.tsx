@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect } from "react";
 import { BRAND } from "../config/brand";
+import { ahead } from "../lib/ahead";
 import { HELP } from "../lib/commands";
 import type { FeedState } from "../lib/liveSocket";
 import { useFeed } from "../state/feed";
@@ -16,17 +17,21 @@ import { Tape } from "./Tape";
 import { stepWatchlist } from "./Watchlist";
 import { Terminal } from "../screens/Terminal";
 
-const Charts = lazy(() => import("../screens/Charts"));
-const News = lazy(() => import("../screens/News"));
-const Radar = lazy(() => import("../screens/Radar"));
-const Heatmap = lazy(() => import("../screens/Heatmap"));
-const Sectors = lazy(() => import("../screens/Sectors"));
-const Agenda = lazy(() => import("../screens/Agenda"));
-const Screener = lazy(() => import("../screens/Screener"));
-const Portfolio = lazy(() => import("../screens/Portfolio"));
-const Alerts = lazy(() => import("../screens/Alerts"));
-const World = lazy(() => import("../screens/World"));
-const Settings = lazy(() => import("../screens/Settings"));
+const Charts = lazy(ahead(() => import("../screens/Charts")));
+const News = lazy(ahead(() => import("../screens/News")));
+const Radar = lazy(ahead(() => import("../screens/Radar")));
+const Heatmap = lazy(ahead(() => import("../screens/Heatmap")));
+const Sectors = lazy(ahead(() => import("../screens/Sectors")));
+const Agenda = lazy(ahead(() => import("../screens/Agenda")));
+const Screener = lazy(ahead(() => import("../screens/Screener")));
+const Portfolio = lazy(ahead(() => import("../screens/Portfolio")));
+const Alerts = lazy(ahead(() => import("../screens/Alerts")));
+const World = lazy(ahead(() => import("../screens/World")));
+const Macro = lazy(ahead(() => import("../screens/Macro")));
+const Funds = lazy(ahead(() => import("../screens/Funds")));
+const Deals = lazy(ahead(() => import("../screens/Deals")));
+const Glossary = lazy(ahead(() => import("../screens/Glossary")));
+const Settings = lazy(ahead(() => import("../screens/Settings")));
 
 function useShortcuts() {
   useEffect(() => {
@@ -104,6 +109,10 @@ function Screen({ onLogout }: { onLogout: () => Promise<void> }) {
     case "portefeuille": return <Portfolio />;
     case "alerts": return <Alerts />;
     case "wereld": return <World />;
+    case "macro": return <Macro />;
+    case "fondsen": return <Funds />;
+    case "overnames": return <Deals />;
+    case "begrippen": return <Glossary />;
     case "instellingen": return <Settings onLogout={onLogout} />;
   }
 }

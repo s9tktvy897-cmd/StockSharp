@@ -34,7 +34,11 @@ export const SCREENS: readonly { id: Screen; label: string; key: string }[] = [
   { id: "screener", label: "Screener", key: "8" },
   { id: "portefeuille", label: "Portefeuille", key: "9" },
   { id: "radar", label: "Radar", key: "0" },
+  { id: "macro", label: "Macro", key: "" },
+  { id: "fondsen", label: "Fondsen", key: "" },
+  { id: "overnames", label: "Overnames", key: "" },
   { id: "alerts", label: "Alerts", key: "" },
+  { id: "begrippen", label: "Begrippen", key: "" },
   { id: "instellingen", label: "Instellingen", key: "" },
 ];
 

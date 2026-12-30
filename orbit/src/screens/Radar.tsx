@@ -1,16 +1,13 @@
 import { useMemo, useState } from "react";
-import type { CurvePoint } from "../../shared/macro";
 import { RequestError } from "../api/client";
 import { useBreadth, useDaily, useEarnings, useMacro, useRecent } from "../api/company";
 import { External } from "../components/External";
 import { Loading, Message, Panel } from "../components/Panel";
 import { describe8K } from "../components/WhyTab";
 import { LiquidityPart } from "../components/research";
-import { Source } from "../components/tabs";
-import { day } from "../components/ownership";
 import { type Signal, changeOver, daySignals } from "../lib/analysis";
 import { classify } from "../lib/insiders";
-import { compact, dateTime, direction, num, pct, signed } from "../lib/format";
+import { compact, dateTime, day, direction, num, pct, signed } from "../lib/format";
 import { NEW_YORK, wallClock } from "../lib/marketHours";
 import { SECTORS } from "../lib/sectors";
 import { useUser } from "../state/user";
@@ -83,23 +80,6 @@ function Signals() {
   );
 }
 
-function Curve({ now, before }: { now: CurvePoint[]; before: CurvePoint[] | null }) {
-  const all = [...now, ...(before ?? [])].map((p) => p.value);
-  const [low, high] = [Math.min(...all) - 0.1, Math.max(...all) + 0.1];
-  // Equal steps for the maturities: on a real time scale the short ones would fall on top of each other.
-  const line = (points: CurvePoint[]) => points.map((p) => `${(now.findIndex((n) => n.label === p.label) / (now.length - 1)) * 100},${((high - p.value) / (high - low)) * 100}`).join(" ");
-  const label = ["3 mnd", "2 jr", "10 jr", "30 jr"];
-  return (
-    <figure className="curve">
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label={`Rentecurve van ${num(now[0]!.value)}% tot ${num(now.at(-1)!.value)}%`}>
-        {before && <polyline points={line(before)} data-old />}
-        <polyline points={line(now)} />
-      </svg>
-      <dl>{now.filter((p) => label.includes(p.label)).map((p) => <div key={p.label}><dt>{p.label}</dt><dd>{num(p.value)}%</dd></div>)}</dl>
-    </figure>
-  );
-}
-
 function Market() {
   const breadth = useBreadth();
   const sectors = useDaily(ETFS);
@@ -112,8 +92,6 @@ function Market() {
     const over = (n: number) => { const [x, y] = [changeOver(days, n), changeOver(spy, n)]; return x !== null && y !== null ? x - y : null; };
     return { s, week: over(5), month: over(21), quarter: over(63) };
   }).sort((x, y) => (y.month ?? -99) - (x.month ?? -99));
-  const ten = m?.curve?.points.find((p) => p.label === "10 jr")?.value;
-  const two = m?.curve?.points.find((p) => p.label === "2 jr")?.value;
   return (
     <div className="sheet">
       <section>
@@ -141,29 +119,14 @@ function Market() {
         {macro.error ? <p className="hint">{macro.error.message}</p> : !m ? <Loading /> : <LiquidityPart points={m.liquidity} />}
       </section>
       <section>
-        <h3>Rentecurve</h3>
-        {macro.error ? <p className="hint">{macro.error.message}</p> : !m ? <Loading /> : (
+        <h3>Grote partijen in S&amp;P 500-futures</h3>
+        {macro.error ? <p className="hint">{macro.error.message}</p> : !m ? <Loading /> : !m.futures ? <p className="hint">De CFTC gaf deze cijfers nu niet.</p> : (
           <>
-            {m.problems.map((p) => <p key={p} className="hint">{p}</p>)}
-            {m.curve && (
-              <>
-                <Curve now={m.curve.points} before={m.curve.monthAgo} />
-                {ten !== undefined && two !== undefined && <p>De rente voor 10 jaar ligt {num(Math.abs(ten - two))} procentpunt {ten >= two ? "boven" : "onder"} die voor 2 jaar.{ten < two && " De curve is dus omgekeerd."}</p>}
-                <p className="source">Bron: US Treasury, {day(m.curve.date)}. De stippellijn is een maand eerder.</p>
-              </>
-            )}
-            <h3>Economie</h3>
-            <table className="data"><tbody>{m.series.map((s) => <tr key={s.id}><th scope="row">{s.label}<small>{s.source}, {day(s.date)}</small></th><td>{num(s.value)}{s.unit === "%" ? "%" : ""}</td><td>{s.before === null ? "" : `was ${num(s.before)}${s.unit === "%" ? "%" : ""}`}</td></tr>)}</tbody></table>
-            {m.futures && (
-              <>
-                <h3>Grote partijen in S&amp;P 500-futures</h3>
-                <table className="data"><tbody>{m.futures.groups.map((g) => <tr key={g.name}><th scope="row">{g.name}</th><td>{signed(g.net, 0)}</td><td>{g.before === null ? "" : `was ${signed(g.before, 0)}`}</td></tr>)}</tbody></table>
-                <p className="source">Bron: CFTC, stand op {day(m.futures.date)}. Contracten op een stijging min contracten op een daling (E-mini). Hedgefondsen dekken hiermee vaak andere posities af, dus een min is niet meteen een gok op een daling.</p>
-              </>
-            )}
-            <Source name="US Treasury, FRED en CFTC" at={m.fetchedAt} />
+            <table className="data"><tbody>{m.futures.groups.map((g) => <tr key={g.name}><th scope="row">{g.name}</th><td>{signed(g.net, 0)}</td><td>{g.before === null ? "" : `was ${signed(g.before, 0)}`}</td></tr>)}</tbody></table>
+            <p className="source">Bron: CFTC, stand op {day(m.futures.date)}. Contracten op een stijging min contracten op een daling (E-mini). Hedgefondsen dekken hiermee vaak andere posities af, dus een min is niet meteen een gok op een daling.</p>
           </>
         )}
+        <p><button className="link" type="button" onClick={() => useView.getState().go("macro")}>Rente, handel, schuld en grondstoffen staan bij Macro</button></p>
       </section>
     </div>
   );

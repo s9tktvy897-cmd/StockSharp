@@ -2,7 +2,7 @@ import { type ReactNode, useEffect, useMemo } from "react";
 import type { Filing } from "../../shared/ownership";
 import { useAnalysts, useAttention, useCompany, useDaily, useFilings, useNewsOf } from "../api/company";
 import { type Day, SPLIT_MIN_DAYS, changeOver, mean, reactions, seasonality, splitMove } from "../lib/analysis";
-import { compact, date, direction, num, pct, time } from "../lib/format";
+import { compact, date, day, direction, num, pct, time } from "../lib/format";
 import { NEW_YORK, wallClock } from "../lib/marketHours";
 import { mergeNews } from "../lib/news";
 import { SECTORS, sectorOf } from "../lib/sectors";
@@ -12,7 +12,6 @@ import { Bars } from "./Bars";
 import { External } from "./External";
 import { useCandles } from "./LiveChart";
 import { Loading } from "./Panel";
-import { day } from "./ownership";
 
 /** Items of an 8-K that a reader can use; the numbers are those of the SEC. */
 export const ITEMS: Record<string, string> = {

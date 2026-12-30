@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
+import { forgetFigures, restore, startKeeping } from "./api/keep";
 import { RequestError, api, setNoSessionHandler } from "./api/client";
 import { Login } from "./components/Login";
 import { Shell } from "./components/Shell";
@@ -13,16 +14,20 @@ export function App() {
   const [session, setSession] = useState<Session>({ state: "check" });
   const queries = useQueryClient();
 
+  const enter = useCallback(() => {
+    restore(queries);
+    setSession({ state: "in" });
+  }, [queries]);
   const check = useCallback(() => {
     api("/session").then(
-      () => setSession({ state: "in" }),
+      enter,
       (error: unknown) =>
         setSession({
           state: "out",
           ...(error instanceof RequestError && error.status !== 401 ? { problem: error.message } : {}),
         }),
     );
-  }, []);
+  }, [enter]);
 
   useEffect(() => {
     setNoSessionHandler(() => setSession({ state: "out" }));
@@ -30,9 +35,9 @@ export function App() {
   }, [check]);
   useEffect(() => {
     if (session.state !== "in") return;
-    const stops = [startSync(), startFeed(), startAlerts()];
+    const stops = [startSync(), startFeed(), startAlerts(), startKeeping(queries)];
     return () => stops.forEach((stop) => stop());
-  }, [session.state]);
+  }, [session.state, queries]);
 
   const logout = useCallback(async () => {
     try {
@@ -42,11 +47,12 @@ export function App() {
       if (!(error instanceof RequestError && error.status === 401)) throw error;
     }
     clearLocal();
+    forgetFigures();
     queries.clear();
     setSession({ state: "out" });
   }, [queries]);
 
   if (session.state === "check") return <div className="boot" role="status" aria-label="Laden" />;
-  if (session.state === "out") return <Login problem={session.problem} onDone={() => setSession({ state: "in" })} />;
+  if (session.state === "out") return <Login problem={session.problem} onDone={enter} />;
   return <Shell onLogout={logout} />;
 }

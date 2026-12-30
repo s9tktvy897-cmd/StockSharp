@@ -35,3 +35,12 @@ export function periods(candles: readonly Candle[], spans: readonly [label: stri
     return { label, vwap, volume, value: volume * (vwap ?? 0) };
   });
 }
+
+export type Impact = { time: number; change: number; volume: number; /** Part of the volume so far, in percent. */ part: number };
+/** The minutes that moved the price most, against the close of the minute before. The first minute has none before it. */
+export function impact(session: readonly Candle[], count = 6): Impact[] {
+  const total = session.reduce((sum, c) => sum + c.volume, 0);
+  return session.slice(1)
+    .map((c, i) => ({ time: c.time, change: (c.close / session[i]!.close - 1) * 100, volume: c.volume, part: total > 0 ? (c.volume / total) * 100 : 0 }))
+    .filter((m) => m.change !== 0).sort((a, b) => Math.abs(b.change) - Math.abs(a.change)).slice(0, count);
+}

@@ -1,4 +1,4 @@
-import { type ComponentType, useEffect, useRef } from "react";
+import { type ComponentType, Suspense, lazy, useEffect, useRef } from "react";
 import { useNames } from "../api/market";
 import type { Tab } from "../lib/commands";
 import { dateTime, direction, pct, price, signed, time } from "../lib/format";
@@ -8,25 +8,22 @@ import { useView } from "../state/view";
 import { StatusBadge } from "./StatusBadge";
 import { useFeed } from "../state/feed";
 import { AnalystTab, Figures, Overview, StockNews } from "./tabs";
-import { LiveTab } from "./LiveTab";
-import { WhyTab } from "./WhyTab";
-import { DebtTab, OptionsTab, ReportTab } from "./research";
-import { InsiderTab, ShortTab } from "./ownership";
+import { TABS } from "./tabNames";
+import { Loading } from "./Panel";
+import { ahead } from "../lib/ahead";
 
-export const TABS: readonly { id: Tab; label: string }[] = [
-  { id: "overzicht", label: "Overzicht" },
-  { id: "live", label: "Live" },
-  { id: "nieuws", label: "Nieuws" },
-  { id: "cijfers", label: "Cijfers" },
-  { id: "analisten", label: "Analisten" },
-  { id: "insiders", label: "Insiders en fondsen" },
-  { id: "opties", label: "Opties" },
-  { id: "short", label: "Short" },
-  { id: "schuld", label: "Schuld" },
-  { id: "jaarverslag", label: "Jaarverslag" },
-  { id: "waarom", label: "Waarom" },
-  { id: "notities", label: "Notities" },
+// The first screen needs only the overview; the rest comes in by itself when the browser has nothing to do.
+const [live, why, research, ownership, relations] = [
+  ahead(() => import("./LiveTab")), ahead(() => import("./WhyTab")), ahead(() => import("./research")), ahead(() => import("./ownership")), ahead(() => import("./Relations")),
 ];
+const LiveTab = lazy(() => live().then((m) => ({ default: m.LiveTab })));
+const WhyTab = lazy(() => why().then((m) => ({ default: m.WhyTab })));
+const DebtTab = lazy(() => research().then((m) => ({ default: m.DebtTab })));
+const OptionsTab = lazy(() => research().then((m) => ({ default: m.OptionsTab })));
+const ReportTab = lazy(() => research().then((m) => ({ default: m.ReportTab })));
+const InsiderTab = lazy(() => ownership().then((m) => ({ default: m.InsiderTab })));
+const ShortTab = lazy(() => ownership().then((m) => ({ default: m.ShortTab })));
+const RelationsTab = lazy(() => relations().then((m) => ({ default: m.RelationsTab })));
 
 function Notes({ symbol }: { symbol: string }) {
   const note = useUser((s) => s.data.notes[symbol]);
@@ -78,10 +75,10 @@ export function QuoteHead({ symbol }: { symbol: string }) {
   );
 }
 
-const TAB_VIEWS: Record<Tab, ComponentType<{ symbol: string }>> = { overzicht: Overview, live: LiveTab, nieuws: StockNews, cijfers: Figures, analisten: AnalystTab, insiders: InsiderTab, opties: OptionsTab, short: ShortTab, schuld: DebtTab, jaarverslag: ReportTab, waarom: WhyTab, notities: Notes };
+const TAB_VIEWS: Record<Tab, ComponentType<{ symbol: string }>> = { overzicht: Overview, live: LiveTab, nieuws: StockNews, cijfers: Figures, analisten: AnalystTab, insiders: InsiderTab, opties: OptionsTab, short: ShortTab, schuld: DebtTab, jaarverslag: ReportTab, relaties: RelationsTab, waarom: WhyTab, notities: Notes };
 function TabView({ tab, symbol }: { tab: Tab; symbol: string }) {
   const View = TAB_VIEWS[tab];
-  return <View symbol={symbol} />;
+  return <Suspense fallback={<Loading />}><View symbol={symbol} /></Suspense>;
 }
 
 export function Detail() {

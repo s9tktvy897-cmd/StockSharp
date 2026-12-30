@@ -1,14 +1,13 @@
 import { useEffect } from "react";
 import type { Stake } from "../../shared/ownership";
 import { useHolders, useInsiders, usePoliticians, useShort } from "../api/company";
-import { compact, date, direction, num, pct, price, signed } from "../lib/format";
+import { compact, day, direction, num, pct, price, shortDay, signed } from "../lib/format";
 import { type InsiderKind, type InsiderTrade, buyingCluster, classify, perDay } from "../lib/insiders";
 import { Bars } from "./Bars";
 import { External } from "./External";
 import { BorrowPart } from "./research";
 import { Await, Source } from "./tabs";
 
-export const day = (iso: string): string => date(Date.parse(`${iso}T12:00:00Z`));
 const DAY = 86_400_000;
 const KIND_TEXT: Record<InsiderKind, string> = {
   aankoop: "Aankoop", verkoop: "Verkoop", "geplande verkoop": "Verkoop volgens plan", "geplande aankoop": "Aankoop volgens plan",
@@ -145,8 +144,6 @@ function Politicians({ symbol }: { symbol: string }) {
 export const InsiderTab = ({ symbol }: { symbol: string }) => (
   <div className="sheet"><Insiders symbol={symbol} /><Funds symbol={symbol} /><Politicians symbol={symbol} /></div>
 );
-
-export const short = (iso: string) => `${Number(iso.slice(8))}-${Number(iso.slice(5, 7))}`;
 export function ShortTab({ symbol }: { symbol: string }) {
   const query = useShort(symbol);
   return (
@@ -169,7 +166,7 @@ export function ShortTab({ symbol }: { symbol: string }) {
                       <div><dt>Dagen om te dekken</dt><dd>{num(last.days, 1)}</dd></div>
                       <div><dt>Gemeten op</dt><dd>{day(last.date)}</dd></div>
                     </dl>
-                    <Bars title="Verloop, in miljoen aandelen" format={(v) => num(v, v >= 100 ? 0 : 1)} bars={d.interest.slice(-10).map((i) => ({ key: i.date, label: short(i.date), value: i.shares / 1e6, note: day(i.date) }))} />
+                    <Bars title="Verloop, in miljoen aandelen" format={(v) => num(v, v >= 100 ? 0 : 1)} bars={d.interest.slice(-10).map((i) => ({ key: i.date, label: shortDay(i.date), value: i.shares / 1e6, note: day(i.date) }))} />
                     <p className="hint">Het aantal aandelen dat beleggers op die datum hadden geleend en verkocht, omdat ze een daling verwachten of een ander belang afdekken. Dagen om te dekken: zoveel dagen gemiddelde handel is nodig om alles terug te kopen.</p>
                   </>
                 ) : <p>FINRA heeft geen short interest van {symbol}.</p>}
@@ -178,7 +175,7 @@ export function ShortTab({ symbol }: { symbol: string }) {
                 <h3>Shortvolume per dag</h3>
                 {day1 ? (
                   <>
-                    <Bars title="Deel van het volume dat short was, in procent" format={(v) => num(v, 0)} bars={d.volume.slice(-10).map((v) => ({ key: v.date, label: short(v.date), value: (v.short / v.total) * 100, note: day(v.date) }))} />
+                    <Bars title="Deel van het volume dat short was, in procent" format={(v) => num(v, 0)} bars={d.volume.slice(-10).map((v) => ({ key: v.date, label: shortDay(v.date), value: (v.short / v.total) * 100, note: day(v.date) }))} />
                     <p className="hint">Dit is iets anders dan short interest. Het telt verkopen van die dag, ook van handelaren die minuten later alweer terugkopen. Ongeveer de helft is daarom heel gewoon en zegt niet dat beleggers op een daling rekenen. Het gaat alleen om handel buiten de beurzen om, die aan FINRA is gemeld.</p>
                   </>
                 ) : <p>FINRA heeft geen shortvolume van {symbol}.</p>}

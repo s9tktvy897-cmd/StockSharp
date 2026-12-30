@@ -1,6 +1,7 @@
-import { useQueries, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
 import type { Analysts, Company, EarningsDate, NewsAnswer, Statements } from "../../shared/company";
 import type { Attention, Breadth, DailyRow, Macro } from "../../shared/macro";
+import type { Blocks, Deals, Economy, Fund, FundHit } from "../../shared/markets";
 import type { Filing, Holders, Ownership, Politicians, ShortData } from "../../shared/ownership";
 import type { Borrow, Credit, OptionsView, ReportView, Revisions } from "../../shared/research";
 import type { Rate, WorldNews } from "../../shared/world";
@@ -55,6 +56,13 @@ export const useCompanies = (symbols: readonly string[]) => useQueries({ queries
 export const useAttention = (symbol: string) => useQuery({ queryKey: ["attention", symbol], queryFn: () => via<Attention>(`/company/${symbol}/attention`, 7, 3), staleTime: HOUR });
 export const useMacro = () => useQuery({ queryKey: ["macro"], queryFn: () => api<Macro>("/macro"), staleTime: HOUR });
 export const useBreadth = () => useQuery({ queryKey: ["breadth"], queryFn: () => alpacaQueue.add(() => api<Breadth>("/breadth"), { cost: 12, priority: 3 }), staleTime: 10 * 60_000, retry: false });
+
+export const useEconomy = () => useQuery({ queryKey: ["economy"], queryFn: () => api<Economy>("/economy"), staleTime: HOUR });
+export const useFund = (cik: number) => useQuery({ queryKey: ["fund", cik], queryFn: () => api<Fund>(`/funds?cik=${cik}`), staleTime: HOUR });
+export const useFundSearch = (q: string) => useQuery({ queryKey: ["funds", q], queryFn: () => api<{ funds: FundHit[] }>(`/funds?q=${encodeURIComponent(q)}`), enabled: q !== "", staleTime: Infinity, placeholderData: keepPreviousData });
+/** The server reads a part of the documents per question, so the list asks again until everything is read. */
+export const useDeals = () => useQuery({ queryKey: ["deals"], queryFn: () => api<Deals>("/deals"), staleTime: HOUR / 2, refetchInterval: ({ state }) => (state.data?.pending ? 800 : false) });
+export const useBlocks = (symbol: string) => useQuery({ queryKey: ["blocks", symbol], queryFn: () => alpacaQueue.add(() => api<Blocks>(`/blocks/${symbol}`), { cost: 16, priority: 2 }), staleTime: 5 * 60_000, retry: false });
 
 export const useRate = (day: string | null = null) => useQuery({ queryKey: ["rate", day], queryFn: () => api<Rate>(`/rate${day ? `?date=${day}` : ""}`), staleTime: day ? Infinity : HOUR });
 export const useWorldNews = () => useQuery({ queryKey: ["world"], queryFn: () => api<WorldNews>("/world"), staleTime: 10 * 60_000, refetchInterval: 15 * 60_000, retry: false });

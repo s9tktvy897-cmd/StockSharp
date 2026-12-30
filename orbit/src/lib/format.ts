@@ -89,3 +89,8 @@ export function parseNumber(input: string): number | null {
   const value = Number(plain);
   return Number.isFinite(value) ? value : null;
 }
+
+/** A calendar day such as "2026-10-31". */
+export const day = (iso: string): string => date(Date.parse(`${iso}T12:00:00Z`));
+export const monthYear = (iso: string): string => dateFormatter({ month: "long", year: "numeric" }).format(Date.parse(`${iso}T12:00:00Z`));
+export const shortDay = (iso: string): string => `${Number(iso.slice(8))}-${Number(iso.slice(5, 7))}`;
