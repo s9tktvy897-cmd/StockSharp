@@ -31,7 +31,7 @@ Een scherm zonder aangesloten bron zegt dat ook. Er staan nergens verzonnen koer
 
 1. Maak een account op <https://app.netlify.com> en log in met GitHub.
 2. Kies **Add new project** en daarna **Import an existing project**. Kies deze repository.
-3. Vul bij **Base directory** `orbit` in. De rest staat al in `netlify.toml`.
+3. Kies bij **Branch to deploy** de branch met de app en vul bij **Base directory** `orbit` in. De rest staat al in `netlify.toml`.
 4. Ga naar **Project configuration** en dan **Environment variables**. Voeg `ORBIT_PASSWORD_HASH` en
    `ORBIT_SESSION_SECRET` toe, met de waarden uit `npm run wachtwoord`. Vink aan dat ze geheim zijn.
 5. Start een nieuwe deploy. Wijzigingen in environment variables werken pas na een nieuwe deploy.
@@ -111,6 +111,8 @@ het apparaat dat als laatste opslaat.
      aan de lijst met symbolen komt.
 - Politici: alleen het Huis van Afgevaardigden. De Senaat geeft zijn meldingen pas na het accepteren van voorwaarden,
   dus die ontbreekt. Meldingen op papier zijn niet te lezen.
+- Bezoeken aan Wikipedia: tijdens het bouwen weigerde Wikipedia de verzoeken, omdat er te veel van hetzelfde adres kwamen.
+  Of het op Netlify werkt, blijkt daar pas. Zo niet, dan staat de reden in het tabblad Waarom.
 - Nieuws op de wereldbol komt van GDELT. Een computer kiest daar het onderwerp en de plaats, dus dat gaat soms mis.
 - Euro's: de ECB geeft één koers per werkdag, rond 16:00. Je bank rekent vaak een iets andere koers. Vul die zelf in als je
   precies wilt rekenen.
