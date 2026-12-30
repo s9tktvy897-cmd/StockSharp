@@ -8,13 +8,13 @@ nergens orders plaatsen en geeft geen koop- of verkoopadvies.
 | Fase | Stand |
 |---|---|
 | 1. Basis | Klaar, maar nog niet live op Netlify: daar is jouw account voor nodig |
-| 2. Kern | Klaar. Koersen, namen en zoeken getest met de echte bron. Eigen grafiek en live verbinding alleen nog met nagebootste antwoorden |
+| 2. Kern | Klaar. Koersen, zoeken en de eigen grafiek getest met de echte bronnen. De live verbinding alleen nog met nagebootste antwoorden |
 | 3. Nieuws en bedrijf | Klaar en getest met de echte bronnen |
 | 4. Markt | Klaar en getest met de echte bronnen |
-| 5. Diepgang | Klaar. Bestuurders, fondsen, politici, shorts, rente en economie getest met de echte bronnen. Alles wat koershistorie nodig heeft (marktbreedte, sectorrotatie, seizoenen, samenhang) alleen nog met nagebootste antwoorden. Wikipedia nog niet getest |
+| 5. Diepgang | Klaar. Getest met de echte bronnen, ook de onderdelen met koershistorie. Alleen Wikipedia is nog niet getest |
 | 6. Persoonlijk | Klaar. Portefeuille in dollar en euro met de dagkoers van de ECB, het effect van de dollar apart, verdeling en samenhang |
 | 7. Wereldbol en afwerking | Klaar. Nieuws op de bol getest met de echte bron. Nog niet op een echte iPhone bekeken |
-| 8. Eindcontrole | Tests, snelheid, toegankelijkheid en beveiliging gecontroleerd op deze computer. Wat overblijft: live op Netlify, een Alpaca-sleutel en een echte iPhone |
+| 8. Eindcontrole | Tests, snelheid, toegankelijkheid en beveiliging gecontroleerd op deze computer. Wat overblijft: live op Netlify en een echte iPhone |
 
 Een scherm zonder aangesloten bron zegt dat ook. Er staan nergens verzonnen koersen of berichten.
 

@@ -43,3 +43,17 @@ export function buyingCluster(trades: readonly InsiderTrade[], today: string, da
   );
   return names.size >= 2 ? [...names].sort() : [];
 }
+
+/** One sale is often reported in ten parts. Parts of the same person, day and kind become one row with the average price. */
+export function perDay(trades: readonly InsiderTrade[]): (InsiderTrade & { parts: number })[] {
+  const rows = new Map<string, { row: InsiderTrade; parts: number; paid: number; priced: number }>();
+  for (const t of trades) {
+    const key = [t.owner, t.date, t.code, t.planned, Math.sign(t.shares)].join("|");
+    const found = rows.get(key) ?? { row: { ...t, shares: 0 }, parts: 0, paid: 0, priced: 0 };
+    found.row.shares += t.shares;
+    found.parts++;
+    if (t.price !== null) { found.paid += t.price * t.shares; found.priced += t.shares; }
+    rows.set(key, found);
+  }
+  return [...rows.values()].map(({ row, parts, paid, priced }) => ({ ...row, parts, price: priced ? paid / priced : null }));
+}

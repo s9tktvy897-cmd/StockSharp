@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import type { Stake } from "../../shared/ownership";
 import { useHolders, useInsiders, usePoliticians, useShort } from "../api/company";
 import { compact, date, direction, num, pct, price, signed } from "../lib/format";
-import { type InsiderKind, type InsiderTrade, buyingCluster, classify } from "../lib/insiders";
+import { type InsiderKind, type InsiderTrade, buyingCluster, classify, perDay } from "../lib/insiders";
 import { Bars } from "./Bars";
 import { External } from "./External";
 import { Await, Source } from "./tabs";
@@ -10,7 +10,7 @@ import { Await, Source } from "./tabs";
 export const day = (iso: string): string => date(Date.parse(`${iso}T12:00:00Z`));
 const DAY = 86_400_000;
 const KIND_TEXT: Record<InsiderKind, string> = {
-  aankoop: "Aankoop op de beurs", verkoop: "Verkoop op de beurs", "geplande verkoop": "Verkoop volgens plan", "geplande aankoop": "Aankoop volgens plan",
+  aankoop: "Aankoop", verkoop: "Verkoop", "geplande verkoop": "Verkoop volgens plan", "geplande aankoop": "Aankoop volgens plan",
   optie: "Opties omgezet", toekenning: "Toegekend als beloning", belasting: "Ingehouden voor belasting", schenking: "Schenking", overig: "Overig",
 };
 const ON_MARKET: InsiderKind[] = ["aankoop", "verkoop"];
@@ -46,15 +46,16 @@ function Insiders({ symbol }: { symbol: string }) {
   return (
     <Await query={query} title="De meldingen van bestuurders kunnen niet laden">
       {(d) => {
-        const own = d.trades.filter((t) => ON_MARKET.includes(classify(t.code, t.planned)));
-        const rest = d.trades.filter((t) => !own.includes(t));
+        const trades = perDay(d.trades);
+        const own = trades.filter((t) => ON_MARKET.includes(classify(t.code, t.planned)));
+        const rest = trades.filter((t) => !own.includes(t));
         const cluster = buyingCluster(d.trades, new Date().toISOString().slice(0, 10));
         return (
           <>
             {cluster.length > 0 && <p className="notice">{cluster.length} bestuurders kochten in de laatste 30 dagen op de beurs: {cluster.join(", ")}.</p>}
             <section>
               <h3>Eigen aan- en verkopen op de beurs</h3>
-              <p className="hint">Zonder vast plan vooraf. Dit zijn de stippen in de grafiek.</p>
+              <p className="hint">Zonder vast plan vooraf. Dit zijn de stippen in de grafiek. Meer transacties van één persoon op één dag staan op één regel, met de gemiddelde prijs.</p>
               {own.length > 0 ? <InsiderTable trades={own.slice(0, 40)} /> : <p>Geen in het afgelopen jaar.</p>}
             </section>
             <details>

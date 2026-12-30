@@ -91,7 +91,8 @@ export class ChartEngine {
       // On a phone a vertical swipe scrolls the page.
       handleScroll: { vertTouchDrag: !touch },
     });
-    const priceFormat = { type: "custom" as const, formatter: price, minMove: 0.01 };
+    const priceFormat = { type: "custom" as const, // The room for the volume under the prices would otherwise get negative prices on the scale.
+      formatter: (v: number) => (v < 0 ? "" : price(v)), minMove: 0.01 };
     if (comparing || config.style === "lijn") this.main = this.chart.addSeries(LineSeries, { color: C.main, lineWidth: 2, priceFormat });
     else if (config.style === "vlak") this.main = this.chart.addSeries(AreaSeries, { lineColor: C.main, topColor: "rgba(127,212,255,0.26)", bottomColor: "rgba(127,212,255,0.01)", lineWidth: 2, priceFormat });
     else this.main = this.chart.addSeries(CandlestickSeries, { upColor: C.up, downColor: C.down, borderVisible: false, wickUpColor: C.up, wickDownColor: C.down, priceFormat });

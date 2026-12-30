@@ -4,7 +4,7 @@ import type { Candle } from "../../src/lib/candles";
 import { parseCommand } from "../../src/lib/commands";
 import { duration, num, parseNumber, pct, price } from "../../src/lib/format";
 import { ema, macd, rsi } from "../../src/lib/indicators";
-import { type InsiderTrade, buyingCluster, classify } from "../../src/lib/insiders";
+import { type InsiderTrade, buyingCluster, classify, perDay } from "../../src/lib/insiders";
 import { type Transaction, dayResultUsd, positions, valuate } from "../../src/lib/portfolio";
 import { subsolarPoint } from "../../src/lib/sun";
 import { anchoredVwap, periodVwap, relativeVolume, volumeProfile } from "../../src/lib/vwap";
@@ -218,4 +218,13 @@ it("puts the sun near Greenwich at noon, north in June and south in December", (
   expect(Math.abs(lon)).toBeLessThan(2);
   expect(lat).toBeCloseTo(23.4, 0);
   expect(subsolarPoint(Date.parse("2027-12-21T12:00:00Z"))[1]).toBeCloseTo(-23.4, 0);
+});
+
+describe("insider trades per day", () => {
+  it("joins the parts of one sale with the average price, and keeps people and kinds apart", () => {
+    const t = (owner: string, code: string, shares: number, price: number | null): InsiderTrade => ({ owner, code, shares, price, role: "", planned: false, date: "2026-09-18", filedAt: "2026-09-20", url: "" });
+    // (100 x 10 + 300 x 20) / 400 = 17.5
+    expect(perDay([t("A", "S", -100, 10), t("A", "S", -300, 20), t("B", "S", -5, 9), t("A", "G", -7, null)]).map((r) => [r.owner, r.code, r.shares, r.price, r.parts]))
+      .toEqual([["A", "S", -400, 17.5, 2], ["B", "S", -5, 9, 1], ["A", "G", -7, null, 1]]);
+  });
 });

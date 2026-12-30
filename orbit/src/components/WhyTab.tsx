@@ -129,7 +129,7 @@ export function WhyTab({ symbol }: { symbol: string }) {
         <h3>Relatieve kracht</h3>
         {daily.data ? (
           <table className="data">
-            <thead><tr><th>Handelsdagen</th><th>{symbol}</th><th>S&amp;P 500</th>{etf && <th>{etf}</th>}<th>Verschil met S&amp;P</th></tr></thead>
+            <thead><tr><th>Periode</th><th>{symbol}</th><th>S&amp;P 500</th>{etf && <th>{etf}</th>}<th title="Verschil met de S&amp;P 500">Verschil</th></tr></thead>
             <tbody>{([[5, "Week"], [21, "Maand"], [63, "Kwartaal"], [250, "Jaar"]] as const).map(([n, label]) => {
               const [a, b, c] = [changeOver(series(symbol), n), changeOver(series("SPY"), n), etf ? changeOver(series(etf), n) : null];
               const gap = a !== null && b !== null ? a - b : null;
