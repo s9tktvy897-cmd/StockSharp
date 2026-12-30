@@ -75,7 +75,7 @@ export function Panel({ title, id, actions, children, className = "", meta, onSw
           </button>
         </span>
       </header>
-      <div className="panel-body">
+      <div className="panel-body" tabIndex={0}>
         <Guard>{children}</Guard>
       </div>
     </section>

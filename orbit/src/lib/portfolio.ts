@@ -92,6 +92,14 @@ export function valuate(p: Position, lastUsd: number, usdPerEur: number): Valuat
   };
 }
 
+/** Part of the whole per name, largest first. */
+export function shares(rows: readonly { name: string; value: number }[]): { name: string; value: number; percent: number }[] {
+  const sums = new Map<string, number>();
+  for (const { name, value } of rows) sums.set(name, (sums.get(name) ?? 0) + value);
+  const total = [...sums.values()].reduce((a, b) => a + b, 0);
+  return total > 0 ? [...sums].map(([name, value]) => ({ name, value, percent: (value / total) * 100 })).sort((a, b) => b.value - a.value) : [];
+}
+
 /** Today's result in dollars, counting shares bought or sold today from their own price. */
 export function dayResultUsd(
   list: readonly Transaction[], symbol: string, today: string, lastUsd: number, previousCloseUsd: number,

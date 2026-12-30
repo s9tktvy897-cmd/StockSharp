@@ -4,7 +4,7 @@ import { ApiError } from "../http.ts";
 const resting = new Map<string, { until: number; wait: number }>();
 export const resetRest = (): void => resting.clear();
 
-export async function getText(source: string, url: string | URL, headers: Record<string, string> = {}, timeout = 12_000): Promise<string> {
+async function load<T>(source: string, url: string | URL, headers: Record<string, string>, timeout: number, read: (r: Response) => Promise<T>): Promise<T> {
   const rest = resting.get(source);
   if (rest && rest.until > Date.now())
     throw new ApiError(429, "SOURCE_LIMIT", `${source} heeft de limiet bereikt. Even geduld.`, Math.ceil((rest.until - Date.now()) / 1000));
@@ -27,11 +27,14 @@ export async function getText(source: string, url: string | URL, headers: Record
   if (!response.ok) throw new ApiError(502, "SOURCE_ERROR", `${source} gaf een fout (${response.status}).`);
   resting.delete(source);
   try {
-    return await response.text();
+    return await read(response);
   } catch {
     throw new ApiError(502, "SOURCE_DOWN", `De verbinding met ${source} viel weg.`);
   }
 }
+
+export const getText = (source: string, url: string | URL, headers: Record<string, string> = {}, timeout = 12_000): Promise<string> => load(source, url, headers, timeout, (r) => r.text());
+export const getBytes = (source: string, url: string): Promise<Buffer> => load(source, url, {}, 20_000, async (r) => Buffer.from(await r.arrayBuffer()));
 
 export async function getJson<T>(source: string, url: string | URL, headers: Record<string, string> = {}, timeout?: number): Promise<T> {
   const text = await getText(source, url, { accept: "application/json", ...headers }, timeout);

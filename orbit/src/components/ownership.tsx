@@ -17,7 +17,7 @@ const ON_MARKET: InsiderKind[] = ["aankoop", "verkoop"];
 
 function InsiderTable({ trades }: { trades: InsiderTrade[] }) {
   return (
-    <div className="scroll-x">
+    <div className="scroll-x" tabIndex={0}>
       <table className="data left2">
         <thead><tr><th>Datum</th><th>Wie</th><th>Soort</th><th>Aantal</th><th>Prijs</th></tr></thead>
         <tbody>{trades.map((t, i) => {
@@ -122,7 +122,7 @@ function Politicians({ symbol }: { symbol: string }) {
         {(p) => (
           <>
             {p.trades.length === 0 ? <p>Geen gemelde transacties in {symbol}.</p> : (
-              <div className="scroll-x">
+              <div className="scroll-x" tabIndex={0}>
                 <table className="data left2">
                   <thead><tr><th>Datum</th><th>Wie</th><th>Soort</th><th>Bedrag</th><th>Gemeld na</th></tr></thead>
                   <tbody>{p.trades.slice(0, 25).map((t, i) => (

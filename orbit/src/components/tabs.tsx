@@ -135,7 +135,7 @@ export function Figures({ symbol }: { symbol: string }) {
             </div>
             <AmountBars title={`Omzet in ${s.currency}`} bars={rows.map((r) => ({ key: r.end, label: at(r), value: r.revenue ?? null }))} />
             <AmountBars title={`Nettowinst in ${s.currency}`} bars={rows.map((r) => ({ key: r.end, label: at(r), value: r.netIncome ?? null }))} />
-            <div className="scroll-x">
+            <div className="scroll-x" tabIndex={0}>
               <table className="data">
                 <thead><tr><th>Periode t/m</th>{rows.map((r) => <th key={r.end}>{at(r)}</th>).reverse()}</tr></thead>
                 <tbody>

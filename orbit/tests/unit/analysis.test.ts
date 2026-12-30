@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { parseIndex, parseReport, unzipText } from "../../server/sources/house";
+import { parseIndex, parseReport } from "../../server/sources/house";
+import { unzipText } from "../../server/unzip";
 import { parseForm4, parseStake } from "../../server/sources/sec";
 import { type Day, aligned, correlation, daySignals, deviation, effectivePositions, reactions, seasonality, splitMove } from "../../src/lib/analysis";
 import { deflateRawSync } from "node:zlib";

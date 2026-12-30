@@ -1,8 +1,8 @@
 .terminal { height: 100%; display: grid; }
 .single, .world, .stack { height: 100%; display: grid; min-height: 0; }
-.stack { grid-template-rows: minmax(150px, 2fr) 5px minmax(240px, 3fr); }
-.stack > :last-child { grid-row: 3; }
-.world { grid-template-columns: minmax(0, 1fr) 300px; column-gap: 5px; }
+.stack { display: flex; flex-direction: column; gap: 5px; overflow-y: auto; }
+.stack > * { flex: none; }
+.world { grid-template-columns: minmax(0, 1fr) 360px; column-gap: 5px; }
 
 /* Watchlist */
 .watch, .detail { flex: 1; min-height: 0; display: flex; flex-direction: column; container-type: inline-size; }
@@ -366,3 +366,23 @@ details summary { cursor: pointer; color: var(--ice); padding: 4px 0; }
   .signals strong { grid-row: 2; grid-column: 1 / -1; }
   .signals p { padding: 0; }
 }
+
+/* Portfolio totals and world news */
+.totals { padding-bottom: 12px; border-bottom: 1px solid var(--line-strong); margin-bottom: 6px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.totals .second { font-size: 14px; font-weight: 500; color: var(--ink-2); }
+.totals .second[data-dir="up"] { color: var(--up); }
+.totals .second[data-dir="down"] { color: var(--down); }
+.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px 32px; margin-top: 12px; }
+.shares { list-style: none; margin: 6px 0 0; padding: 0; }
+.shares li { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: 4px 0; gap: 2px 8px; }
+.shares i { grid-row: 2; grid-column: 1 / -1; height: 4px; background: var(--ice); }
+.shares b { font: 500 14px var(--mono); }
+.world-news { list-style: none; margin: 0; padding: 0; }
+.world-news li { padding: 8px 12px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.world-news a { color: var(--ink); text-decoration: none; }
+.world-news a:hover { text-decoration: underline; }
+.world-news p { font-size: 12.5px; color: var(--ink-3); margin: 2px 0 0; }
+.world-news span { margin: 0 6px; }
+.spot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0; padding: 8px 12px; background: var(--amber-soft); }
+.watch-tabs [role="tablist"] { display: contents; }
+:is(.panel-body, .detail-body, .scroll-x):focus-visible { outline-offset: -2px; }

@@ -2,6 +2,7 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import type { Analysts, Company, EarningsDate, NewsAnswer, Statements } from "../../shared/company";
 import type { Attention, Breadth, DailyRow, Macro } from "../../shared/macro";
 import type { Filing, Holders, Ownership, Politicians, ShortData } from "../../shared/ownership";
+import type { Rate, WorldNews } from "../../shared/world";
 import type { Day } from "../lib/analysis";
 import type { InsiderTrade } from "../lib/insiders";
 import { api } from "./client";
@@ -47,6 +48,9 @@ export const useCompanies = (symbols: readonly string[]) => useQueries({ queries
 export const useAttention = (symbol: string) => useQuery({ queryKey: ["attention", symbol], queryFn: () => via<Attention>(`/company/${symbol}/attention`, 7, 3), staleTime: HOUR });
 export const useMacro = () => useQuery({ queryKey: ["macro"], queryFn: () => api<Macro>("/macro"), staleTime: HOUR });
 export const useBreadth = () => useQuery({ queryKey: ["breadth"], queryFn: () => alpacaQueue.add(() => api<Breadth>("/breadth"), { cost: 12, priority: 3 }), staleTime: 10 * 60_000, retry: false });
+
+export const useRate = (day: string | null = null) => useQuery({ queryKey: ["rate", day], queryFn: () => api<Rate>(`/rate${day ? `?date=${day}` : ""}`), staleTime: day ? Infinity : HOUR });
+export const useWorldNews = () => useQuery({ queryKey: ["world"], queryFn: () => api<WorldNews>("/world"), staleTime: 10 * 60_000, refetchInterval: 15 * 60_000, retry: false });
 
 /** A year of days for several shares. The server takes sixty at a time. */
 export const useDaily = (symbols: readonly string[]) => {

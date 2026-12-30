@@ -21,6 +21,8 @@ export async function login(page: Page, path = "/"): Promise<void> {
   watch(page);
   // The widgets of TradingView are not ours to test. A route of the page itself goes first.
   await page.context().route("https://s3.tradingview.com/**", (r) => r.fulfill({ contentType: "text/javascript", body: "" }));
+  // Sources without a key would be asked for real here, so they are closed unless a test gives an answer.
+  await page.context().route(/\/api\/(rate|world|macro|ownership)\b/, (r) => r.fulfill({ status: 503, json: { error: "TEST", message: "Niet in deze test." } }));
   await page.goto(path);
   await page.getByLabel("Wachtwoord").fill("alleen-voor-de-test");
   await page.getByRole("button", { name: "Inloggen" }).click();

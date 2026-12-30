@@ -143,12 +143,14 @@ export function Watchlist() {
 
   return (
     <div className="watch">
-      <div className="watch-tabs" role="tablist" aria-label="Lijsten">
+      <div className="watch-tabs">
+        <span role="tablist" aria-label="Lijsten">
         {lists.map(([key, l]) => (
           <button key={key} type="button" role="tab" aria-selected={key === id} onClick={() => { useView.setState({ listId: key }); setEditing(false); }}>
             {l.name}
           </button>
         ))}
+        </span>
         <button type="button" onClick={createList} aria-label="Nieuwe lijst" title="Nieuwe lijst">+</button>
       </div>
       {editing && (

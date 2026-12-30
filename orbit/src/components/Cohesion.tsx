@@ -25,7 +25,7 @@ export function Cohesion({ holdings }: { holdings: { symbol: string; value: numb
   return (
     <div className="pad">
       <p className="lead">Je {result.used.length} aandelen zijn samen zo gespreid als <b>{num(result.effective, 1)}</b> aandelen die niets met elkaar te maken hebben. Het sterkst samen bewegen {pairs[0]!.a} en {pairs[0]!.b} ({num(pairs[0]!.r)}).</p>
-      <div className="scroll-x">
+      <div className="scroll-x" tabIndex={0}>
         <table className="matrix">
           <thead><tr><th />{result.used.map((h) => <th key={h.symbol}>{h.symbol}</th>)}</tr></thead>
           <tbody>{result.used.map((h, i) => (

@@ -16,7 +16,7 @@ export function Peers({ symbol }: { symbol: string }) {
   if (!data) return <Loading />;
   if (data.peers.length === 0) return <p className="hint">Finnhub noemt geen vergelijkbare bedrijven.</p>;
   return (
-    <div className="scroll-x">
+    <div className="scroll-x" tabIndex={0}>
       <table className="data">
         <thead><tr><th>Bedrijf</th>{COLUMNS.map(([, label]) => <th key={label}>{label}</th>)}<th>Beurswaarde</th></tr></thead>
         <tbody>{symbols.map((s, i) => {

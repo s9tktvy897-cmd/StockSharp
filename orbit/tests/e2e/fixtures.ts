@@ -86,6 +86,9 @@ export async function mockMarket(page: Page): Promise<Market> {
   await page.route("**/api/company/*/profile", (r) => r.fulfill({ json: { profile: { name: "Testbedrijf NV", exchange: "NASDAQ", industry: "Semiconductors", country: "US", ipo: "1999-01-01", website: null, marketCap: 1e12, shares: 1e10 }, figures: { pe: 20, netMargin: 30, high52: 130, low52: 70 }, high52Date: iso(30), low52Date: iso(200), source: "Test", fetchedAt: NOW } }));
   await page.route("**/api/company/*/analysts", (r) => r.fulfill({ json: { ratings: [{ period: "2027-01-01", strongBuy: 5, buy: 10, hold: 4, sell: 1, strongSell: 0 }], earnings: [{ year: 2026, quarter: 3, estimate: 1, actual: 1.2 }], next: null, source: "Test", fetchedAt: NOW } }));
   await page.route("**/api/company/*/attention", (r) => r.fulfill({ json: { news: [10, 12, 9, 11, 30].map((count, i) => ({ until: iso(28 - i * 7), count, capped: false })), views: { title: "Testbedrijf", days: Array.from({ length: 60 }, (_, i) => ({ date: iso(60 - i), views: i > 52 ? 3000 : 1000 })) }, problem: null } }));
+  await page.route("**/api/rate*", (r) => r.fulfill({ json: new URL(r.request().url()).searchParams.get("date") ? { date: iso(200), usdPerEur: 1.25 } : { date: iso(1), usdPerEur: 1 } }));
+  const spot = (id: number, place: string, lat: number, lon: number, exact = true) => ({ id: `w${id}`, title: `Wereldbericht nummer ${id}`, url: `https://example.com/${id}`, source: "voorbeeld.com", time: NOW - id * 600_000, place, lat, lon, exact });
+  await page.route("**/api/world", (r) => r.fulfill({ json: { fetchedAt: NOW, stories: [spot(1, "Parijs, France", 48.8667, 2.3333), spot(2, "Sydney, Australia", -33.8833, 151.217), spot(3, "Parijs, France", 48.8667, 2.3333), spot(4, "India", 20, 77, false)] } }));
   await page.route("**/api/quotes?*", (r) => {
     const symbols = new URL(r.request().url()).searchParams.get("symbols")!.split(",").filter((s) => PRICE[s]);
     const quotes = symbols.map((symbol) => {

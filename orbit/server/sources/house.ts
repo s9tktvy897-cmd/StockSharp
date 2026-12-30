@@ -1,6 +1,6 @@
-import { inflateRawSync } from "node:zlib";
 import { extractText } from "unpdf";
 import { type PoliticianTrade, type Politicians } from "../../shared/ownership.ts";
+import { unzipText } from "../unzip.ts";
 import { ApiError } from "../http.ts";
 import { getStore } from "@netlify/blobs";
 import { cached } from "../cache.ts";
@@ -13,21 +13,6 @@ export type Report = { id: string; name: string; state: string; filed: string; y
 export type StoredTrade = [report: string, symbol: string, kind: string, date: string, amount: string];
 export type HouseData = { reports: Record<string, [name: string, state: string, filed: string]>; trades: StoredTrade[]; unreadable: string[] };
 
-/** The one text file in the yearly archive. */
-export function unzipText(zip: Buffer, extension: string): string {
-  const end = zip.lastIndexOf(Buffer.from([0x50, 0x4b, 5, 6]));
-  if (end < 0) throw new Error("Not a zip file");
-  for (let at = zip.readUInt32LE(end + 16), n = zip.readUInt16LE(end + 10); n > 0; n--) {
-    const [size, name, extra, comment] = [zip.readUInt32LE(at + 20), zip.readUInt16LE(at + 28), zip.readUInt16LE(at + 30), zip.readUInt16LE(at + 32)];
-    if (zip.toString("utf8", at + 46, at + 46 + name).endsWith(extension)) {
-      const local = zip.readUInt32LE(at + 42);
-      const start = local + 30 + zip.readUInt16LE(local + 26) + zip.readUInt16LE(local + 28);
-      return inflateRawSync(zip.subarray(start, start + size)).toString("utf8");
-    }
-    at += 46 + name + extra + comment;
-  }
-  throw new Error(`No ${extension} in the zip file`);
-}
 const isoDate = (us: string): string => {
   const [m = "", d = "", y = ""] = us.split("/");
   return `${y}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`;

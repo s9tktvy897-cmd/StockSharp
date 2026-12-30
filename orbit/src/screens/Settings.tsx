@@ -12,6 +12,11 @@ const SOURCES: readonly [id: string, label: string, path: string][] = [
   ["server", "Eigen server", "/session"],
   ["finnhub", "Finnhub (koersen)", "/test/finnhub"],
   ["alpaca", "Alpaca (koershistorie)", "/test/alpaca"],
+  ["sec", "SEC (meldingen en cijfers)", "/ownership/AAPL/filings"],
+  ["finra", "FINRA (shorts)", "/ownership/AAPL/short"],
+  ["ecb", "ECB (wisselkoers)", "/rate"],
+  ["macro", "US Treasury, FRED en CFTC", "/macro"],
+  ["gdelt", "GDELT (wereldnieuws)", "/world"],
 ];
 const FEED = { uit: "staat uit", verbinden: "bezig met verbinden", live: "werkt", wacht: "verbroken, ik probeer het opnieuw", geweigerd: "wordt steeds verbroken, waarschijnlijk is de app ook op een ander apparaat open" } as const;
 

@@ -12,9 +12,9 @@ nergens orders plaatsen en geeft geen koop- of verkoopadvies.
 | 3. Nieuws en bedrijf | Klaar en getest met de echte bronnen |
 | 4. Markt | Klaar en getest met de echte bronnen |
 | 5. Diepgang | Klaar. Bestuurders, fondsen, politici, shorts, rente en economie getest met de echte bronnen. Alles wat koershistorie nodig heeft (marktbreedte, sectorrotatie, seizoenen, samenhang) alleen nog met nagebootste antwoorden. Wikipedia nog niet getest |
-| 6. Persoonlijk | Notities, synchronisatie en het invoeren van transacties en alerts klaar. Alerts gaan af op live koersen. Waarde en resultaat in dollar klaar, in euro nog niet |
-| 7. Wereldbol en afwerking | Bol met beurzen en dag en nacht klaar, telefoonontwerp en icoon klaar. Nieuws op de bol ontbreekt |
-| 8. Eindcontrole | Nog niet begonnen |
+| 6. Persoonlijk | Klaar. Portefeuille in dollar en euro met de dagkoers van de ECB, het effect van de dollar apart, verdeling en samenhang |
+| 7. Wereldbol en afwerking | Klaar. Nieuws op de bol getest met de echte bron. Nog niet op een echte iPhone bekeken |
+| 8. Eindcontrole | Tests, snelheid, toegankelijkheid en beveiliging gecontroleerd op deze computer. Wat overblijft: live op Netlify, een Alpaca-sleutel en een echte iPhone |
 
 Een scherm zonder aangesloten bron zegt dat ook. Er staan nergens verzonnen koersen of berichten.
 
@@ -111,6 +111,9 @@ het apparaat dat als laatste opslaat.
      aan de lijst met symbolen komt.
 - Politici: alleen het Huis van Afgevaardigden. De Senaat geeft zijn meldingen pas na het accepteren van voorwaarden,
   dus die ontbreekt. Meldingen op papier zijn niet te lezen.
+- Nieuws op de wereldbol komt van GDELT. Een computer kiest daar het onderwerp en de plaats, dus dat gaat soms mis.
+- Euro's: de ECB geeft één koers per werkdag, rond 16:00. Je bank rekent vaak een iets andere koers. Vul die zelf in als je
+  precies wilt rekenen.
 - Shortvolume telt alleen handel buiten de beurzen om, die aan FINRA is gemeld.
 - De radar kijkt naar hooguit 48 aandelen uit je portefeuille en lijsten. De eerste keer lezen bij de SEC duurt ongeveer een
   halve minuut.

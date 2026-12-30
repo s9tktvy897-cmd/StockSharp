@@ -73,7 +73,7 @@ test("portfolio: average price in Dutch notation, and no selling what you do not
   };
   await add("buy", "10", "1.000,50");
   await add("buy", "10", "2.000,50");
-  await expect(page.locator('[data-panel="posities"] tbody tr')).toContainText("$ 1.500,50");
+  await expect(page.locator('[data-panel="posities"] tbody tr')).toContainText("1.500,50");
   await add("sell", "21", "10");
   await expect(page.locator(".form-error")).toContainText("meer NVDA");
 });

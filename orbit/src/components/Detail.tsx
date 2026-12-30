@@ -92,7 +92,7 @@ export function Detail() {
           </button>
         ))}
       </div>
-      <div className="detail-body" role="tabpanel">
+      <div className="detail-body" role="tabpanel" tabIndex={0}>
         <TabView key={`${tab}/${symbol}`} tab={tab} symbol={symbol} />
       </div>
     </div>

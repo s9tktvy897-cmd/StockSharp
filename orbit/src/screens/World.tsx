@@ -1,11 +1,15 @@
 import { geoCircle, geoDistance, geoGraticule10, geoOrthographic, geoPath } from "d3-geo";
 import type { GeometryCollection, Topology } from "topojson-specification";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { feature, mesh } from "topojson-client";
 import atlas from "world-atlas/countries-110m.json";
 import { useNow } from "../components/Clocks";
-import { Panel } from "../components/Panel";
-import { duration } from "../lib/format";
+import type { WorldStory } from "../../shared/world";
+import { useWorldNews } from "../api/company";
+import { External } from "../components/External";
+import { ago } from "../components/NewsList";
+import { Loading, Panel } from "../components/Panel";
+import { dateTime, duration } from "../lib/format";
 import { EXCHANGES, PHASE_LABEL, marketStatus } from "../lib/marketHours";
 import { subsolarPoint } from "../lib/sun";
 
@@ -15,12 +19,15 @@ const borders = mesh(world, world.objects.countries, (a, b) => a !== b);
 const graticule = geoGraticule10();
 const PHASE_COLOR: Record<string, string> = { open: "#f5a524", voorbeurs: "#7fd4ff", nabeurs: "#7fd4ff", nacht: "#7fd4ff", lunch: "#93a5bb", gesloten: "#5c6f86" };
 
-type View = { lon: number; lat: number; zoom: number };
+type View = { lon: number; lat: number; zoom: number; goal?: [number, number] };
+export type Spot = { key: string; place: string; at: [number, number]; exact: boolean; stories: WorldStory[] };
+const visible = (at: [number, number], view: View) => geoDistance(at, [view.lon, view.lat]) < Math.PI / 2 - 0.05;
 
-function draw(canvas: HTMLCanvasElement, view: View, now: number): void {
+/** Draws one picture and returns where the dots of the news ended up, for clicking on them. */
+function draw(canvas: HTMLCanvasElement, view: View, now: number, spots: Spot[], chosen: string | null): [key: string, x: number, y: number][] {
   const ratio = Math.min(window.devicePixelRatio || 1, 2);
   const { clientWidth: w, clientHeight: h } = canvas;
-  if (w === 0 || h === 0) return;
+  if (w === 0 || h === 0) return [];
   if (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)) {
     canvas.width = Math.round(w * ratio);
     canvas.height = Math.round(h * ratio);
@@ -68,10 +75,24 @@ function draw(canvas: HTMLCanvasElement, view: View, now: number): void {
   ctx.lineWidth = 1;
   ctx.stroke();
 
+  const placed: [string, number, number][] = [];
+  for (const spot of spots) {
+    if (!visible(spot.at, view)) continue;
+    const [x, y] = projection(spot.at)!;
+    const size = 2.5 + Math.min(5, Math.sqrt(spot.stories.length) * 1.6);
+    placed.push([spot.key, x, y]);
+    ctx.beginPath();
+    ctx.arc(x, y, size, 0, Math.PI * 2);
+    ctx.fillStyle = spot.key === chosen ? "#f4f8fd" : "rgba(127,212,255,.8)";
+    // An open circle: the report names only the country.
+    if (spot.exact || spot.key === chosen) ctx.fill();
+    else { ctx.strokeStyle = "rgba(127,212,255,.9)"; ctx.lineWidth = 1.5; ctx.stroke(); }
+  }
+
   ctx.font = '500 13px "Saira Semi Condensed", sans-serif';
   ctx.textBaseline = "middle";
   for (const exchange of EXCHANGES) {
-    if (geoDistance(exchange.at, [view.lon, view.lat]) > Math.PI / 2 - 0.05) continue;
+    if (!visible(exchange.at, view)) continue;
     const at = projection(exchange.at);
     if (!at) continue;
     const { phase } = marketStatus(exchange, now);
@@ -96,13 +117,23 @@ function draw(canvas: HTMLCanvasElement, view: View, now: number): void {
     ctx.fillStyle = "#dfe9f5";
     ctx.fillText(exchange.city, at[0] + (left ? -9 : 9), at[1]);
   }
+  return placed;
 }
 
-function Globe() {
+function Globe({ spots, chosen, onChoose }: { spots: Spot[]; chosen: string | null; onChoose(key: string | null): void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const view = useRef<View>({ lon: -30, lat: 28, zoom: 1 });
   const [paused, setPaused] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
   const held = useRef(false);
+  const latest = useRef({ spots, chosen, onChoose });
+  const placed = useRef<[string, number, number][]>([]);
+  const redrawNow = useRef(() => {});
+  latest.current = { spots, chosen, onChoose };
+  useEffect(() => {
+    const spot = latest.current.spots.find((s) => s.key === chosen);
+    if (spot) view.current.goal = spot.at;
+    redrawNow.current();
+  }, [spots, chosen]);
 
   useEffect(() => {
     const el = canvas.current!;
@@ -110,15 +141,32 @@ function Globe() {
     const interval = matchMedia("(max-width: 760px)").matches ? 33 : 0;
     let frame = 0;
     let last = 0;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const paint = () => { placed.current = draw(el, view.current, Date.now(), latest.current.spots, latest.current.chosen); };
+    /** A step towards the chosen place; true while there is still a way to go. */
+    const turn = (ms: number): boolean => {
+      const v = view.current;
+      if (!v.goal) return false;
+      const lon = ((v.goal[0] - v.lon + 540) % 360 + 360) % 360 - 180;
+      const lat = Math.max(-60, Math.min(60, v.goal[1])) - v.lat;
+      const part = still ? 1 : 1 - Math.exp(-ms / 160);
+      v.lon += lon * part;
+      v.lat += lat * part;
+      if (Math.abs(lon) + Math.abs(lat) < 0.2 || still) delete v.goal;
+      return true;
+    };
     const loop = (t: number) => {
       if (t - last >= interval) {
-        if (last && !held.current) view.current.lon += Math.min(t - last, 100) * 0.003;
+        const passed = Math.min(t - last, 100);
+        // It stands still while a place is chosen, so that it can be read.
+        if (last && !turn(passed) && !held.current && !paused && !latest.current.chosen) view.current.lon += passed * 0.003;
         last = t;
-        draw(el, view.current, Date.now());
+        paint();
       }
-      frame = requestAnimationFrame(loop);
+      frame = !paused || view.current.goal ? requestAnimationFrame(loop) : 0;
     };
-    const redraw = () => draw(el, view.current, Date.now());
+    const redraw = () => { if (paused && view.current.goal && !frame) { last = 0; frame = requestAnimationFrame(loop); } else paint(); };
+    redrawNow.current = redraw;
     if (!paused) frame = requestAnimationFrame(loop);
     else redraw();
     const observer = new ResizeObserver(redraw);
@@ -126,7 +174,8 @@ function Globe() {
     void document.fonts.ready.then(redraw);
 
     const pointers = new Map<number, { x: number; y: number }>();
-    const down = (e: PointerEvent) => { el.setPointerCapture(e.pointerId); pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }); held.current = true; };
+    let start = { x: 0, y: 0 };
+    const down = (e: PointerEvent) => { delete view.current.goal; start = { x: e.clientX, y: e.clientY }; el.setPointerCapture(e.pointerId); pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }); held.current = true; };
     const zoom = (factor: number) => { view.current.zoom = Math.min(4, Math.max(0.8, view.current.zoom * factor)); if (paused) redraw(); };
     const move = (e: PointerEvent) => {
       const old = pointers.get(e.pointerId);
@@ -141,7 +190,13 @@ function Globe() {
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (paused) redraw();
     };
-    const up = (e: PointerEvent) => { pointers.delete(e.pointerId); held.current = pointers.size > 0; };
+    const pick = (e: PointerEvent) => {
+      if (pointers.size > 1 || Math.hypot(e.clientX - start.x, e.clientY - start.y) > 6) return;
+      const box = el.getBoundingClientRect();
+      const near = placed.current.map(([key, x, y]) => [key, Math.hypot(x - e.clientX + box.left, y - e.clientY + box.top)] as const).sort((a, b) => a[1] - b[1])[0];
+      latest.current.onChoose(near && near[1] < 22 ? near[0] : null);
+    };
+    const up = (e: PointerEvent) => { if (e.type === "pointerup") pick(e); pointers.delete(e.pointerId); held.current = pointers.size > 0; };
     const wheel = (e: WheelEvent) => { e.preventDefault(); zoom(Math.exp(-e.deltaY * 0.0015)); };
     el.addEventListener("pointerdown", down);
     el.addEventListener("pointermove", move);
@@ -161,18 +216,16 @@ function Globe() {
 
   return (
     <div className="globe">
-      <canvas ref={canvas} role="img" aria-label="Wereldbol met beurzen en de grens tussen dag en nacht. De lijst ernaast bevat dezelfde beurzen." />
+      <canvas ref={canvas} role="img" aria-label="Wereldbol met beurzen, nieuws en de grens tussen dag en nacht. De lijsten ernaast bevatten hetzelfde." />
       <button className="btn" onClick={() => setPaused(!paused)}>{paused ? "Laten draaien" : "Stilzetten"}</button>
     </div>
   );
 }
 
-export default function World() {
+function Exchanges() {
   const now = useNow();
   return (
-    <div className="world">
-      <Panel id="wereld" title="Wereld"><Globe /></Panel>
-      <Panel id="beurzen" title="Beurzen">
+      <>
         <ul className="exchange-list">
           {EXCHANGES.map((exchange) => {
             const s = marketStatus(exchange, now);
@@ -187,7 +240,57 @@ export default function World() {
             );
           })}
         </ul>
-        <p className="hint pad">Eenmalige sluitingen, zoals een dag van rouw of een tyfoon, staan niet in deze berekening. Nieuws op locatie volgt zodra die bron is aangesloten.</p>
+        <p className="hint pad">Eenmalige sluitingen, zoals een dag van rouw of een tyfoon, staan niet in deze berekening.</p>
+      </>
+  );
+}
+
+function News({ query, spots, chosen, choose }: { query: ReturnType<typeof useWorldNews>; spots: Spot[]; chosen: string | null; choose(key: string | null): void }) {
+  const now = useNow();
+  const spot = spots.find((s) => s.key === chosen);
+  const stories = spot?.stories ?? query.data?.stories ?? [];
+  if (!query.data) return query.error ? <p className="hint pad">Geen nieuws op de bol: {query.error.message} De rest van de app werkt gewoon.</p> : <Loading label="Wereldnieuws laden" />;
+  return (
+    <>
+      {spot && <p className="spot"><b>{spot.place}</b> <button className="btn" type="button" onClick={() => choose(null)}>Alles tonen</button></p>}
+      <ul className="world-news">
+        {stories.map((s) => (
+          <li key={s.id}>
+            <External href={s.url}>{s.title}</External>
+            <p>{ago(s.time, now)} <span>{s.source}</span> <button className="link" type="button" onClick={() => choose(spotKey(s))}>{s.place}</button></p>
+          </li>
+        ))}
+      </ul>
+      {stories.length === 0 && <p className="hint pad">Geen economisch nieuws met een plaats in de laatste 12 uur.</p>}
+      <p className="source pad">Bron: GDELT, opgehaald {dateTime(query.data.fetchedAt)}. Een computer kiest de berichten over economie en de plaats die er het vaakst in staat, dus dat gaat soms mis. Zonder publicatietijd staat er wanneer GDELT het bericht vond. Open rondje: alleen het land of de staat is bekend.</p>
+    </>
+  );
+}
+const spotKey = (s: WorldStory) => `${s.lat},${s.lon}`;
+
+export default function World() {
+  const query = useWorldNews();
+  const [chosen, choose] = useState<string | null>(null);
+  const [list, setList] = useState<"nieuws" | "beurzen">("nieuws");
+  const spots = useMemo(() => {
+    const map = new Map<string, Spot>();
+    for (const s of query.data?.stories ?? []) {
+      const spot = map.get(spotKey(s)) ?? { key: spotKey(s), place: s.place, at: [s.lon, s.lat] as [number, number], exact: s.exact, stories: [] };
+      spot.stories.push(s);
+      map.set(spot.key, spot);
+    }
+    return [...map.values()];
+  }, [query.data]);
+  const pick = (key: string | null) => { choose(key); if (key) setList("nieuws"); };
+  return (
+    <div className="world">
+      <Panel id="wereld" title="Wereld"><Globe spots={spots} chosen={chosen} onChoose={pick} /></Panel>
+      <Panel id="wereldlijst" title={list === "nieuws" ? "Nieuws op locatie" : "Beurzen"}>
+        <div className="toolbar"><span className="group">
+          <button type="button" aria-pressed={list === "nieuws"} onClick={() => setList("nieuws")}>Nieuws</button>
+          <button type="button" aria-pressed={list === "beurzen"} onClick={() => setList("beurzen")}>Beurzen</button>
+        </span></div>
+        {list === "nieuws" ? <News query={query} spots={spots} chosen={chosen} choose={pick} /> : <Exchanges />}
       </Panel>
     </div>
   );
