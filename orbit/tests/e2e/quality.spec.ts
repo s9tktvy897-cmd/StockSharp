@@ -14,6 +14,8 @@ test("no accessibility faults on any screen", async ({ page }) => {
   for (const screen of SCREENS) {
     await command(page, screen);
     await page.waitForTimeout(350);
+    // Text that is still fading in has less contrast than it ends with.
+    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getComputedTiming().iterations === Infinity));
     const { violations } = await new AxeBuilder({ page }).exclude("iframe").withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
     for (const v of violations) faults.push(`${screen}: ${v.id} ${v.nodes.slice(0, 3).map((n) => `${n.target.join(" ")} ${n.any[0]?.message ?? ""}`).join(" | ")}`);
   }

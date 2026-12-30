@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import type { CandleSet, PlanKey, QuoteDto, SearchHit } from "../../shared/market";
+import type { CandleSet, OlderCandles, PlanKey, QuoteDto, SearchHit } from "../../shared/market";
 import { RequestQueue } from "../lib/queue";
 import { api } from "./client";
 
@@ -22,5 +22,7 @@ export function useNames(symbols: readonly string[]): Record<string, string> {
 }
 export const fetchCandles = (symbol: string, tf: PlanKey, priority = 1) =>
   alpacaQueue.add(() => api<CandleSet>(`/candles/${symbol}?tf=${tf}`), { cost: 2, priority });
+export const fetchOlder = (symbol: string, tf: PlanKey, before: number) =>
+  alpacaQueue.add(() => api<OlderCandles>(`/candles/${symbol}?tf=${tf}&before=${before}`), { cost: 2, priority: 0 });
 export const fetchFeedToken = () => api<{ token: string }>("/feed");
 export const candleKey = (symbol: string, tf: PlanKey) => ["candles", symbol, tf] as const;

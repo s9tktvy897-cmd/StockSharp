@@ -1,5 +1,5 @@
 import {
-  AreaSeries, type AutoscaleInfo, CandlestickSeries, ColorType, CrosshairMode, HistogramSeries, type IChartApi, type ISeriesApi, LineSeries,
+  AreaSeries, type AutoscaleInfo, CandlestickSeries, ColorType, CrosshairMode, HistogramSeries, type IChartApi, type ISeriesApi, LastPriceAnimationMode, LineSeries,
   LineStyle, type MouseEventParams, PriceScaleMode, type SeriesType, type Time, type UTCTimestamp, createChart,
   type SeriesMarker, type ISeriesMarkersPluginApi, createSeriesMarkers,
 } from "lightweight-charts";
@@ -15,7 +15,7 @@ import type { ChartConfig } from "./config";
 import { type Grip, Overlay } from "./overlay";
 
 const C = {
-  ...COLOR, main: "#d8c3a0", compare: COLOR.gold, ema: [COLOR.gold, "#7fa3b8", COLOR.violet], vwap: "#ffffff", band: "rgba(216,195,160,0.4)", rsi: COLOR.violet,
+  ...COLOR, main: "#f7f7f7", compare: COLOR.gold, ema: [COLOR.gold, "#7fa3b8", COLOR.violet], vwap: "#4da3ff", band: "rgba(77,163,255,0.4)", rsi: COLOR.violet,
 };
 /** Room to the right of the last candle: enough for the band when it is shown. */
 const ROOM = { normal: 6, cone: 34 };
@@ -35,6 +35,8 @@ type Events = {
   onSelect(id: string | null): void;
   onChange(drawing: Drawing): void;
   onNotice(text: string | null): void;
+  /** The left edge comes near: time to fetch older candles. */
+  onEdge(): void;
 };
 
 const sec = (ms: number) => (ms / 1000) as UTCTimestamp;
@@ -62,6 +64,9 @@ export class ChartEngine {
   private candles: Candle[] = [];
   private tool: DrawingKind | null = null;
   private frame = 0;
+  /** The close as it is drawn; it glides to the real one. */
+  private shown: number | null = null;
+  private readonly calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   private lastLayers = 0;
   private hover: number | null = null;
   private fitted = false;
@@ -103,8 +108,10 @@ export class ChartEngine {
     });
     const priceFormat = { type: "custom" as const, // The room for the volume under the prices would otherwise get negative prices on the scale.
       formatter: (v: number) => (v < 0 ? "" : price(v)), minMove: 0.01 };
-    if (comparing || config.style === "lijn") this.main = this.chart.addSeries(LineSeries, { color: C.main, lineWidth: 2, priceFormat });
-    else if (config.style === "vlak") this.main = this.chart.addSeries(AreaSeries, { lineColor: C.main, topColor: fade("accent", 0.38), bottomColor: fade("accent", 0), lineWidth: 2, priceFormat });
+    // A soft light around the last point, each time a price arrives.
+    const lastPriceAnimation = this.calm ? LastPriceAnimationMode.Disabled : LastPriceAnimationMode.OnDataUpdate;
+    if (comparing || config.style === "lijn") this.main = this.chart.addSeries(LineSeries, { color: C.main, lineWidth: 2, priceFormat, lastPriceAnimation });
+    else if (config.style === "vlak") this.main = this.chart.addSeries(AreaSeries, { lineColor: C.main, topColor: fade("accent", 0.2), bottomColor: fade("accent", 0), lineWidth: 2, priceFormat, lastPriceAnimation });
     else this.main = this.chart.addSeries(CandlestickSeries, { upColor: C.up, downColor: C.down, borderVisible: false, wickUpColor: C.up, wickDownColor: C.down, priceFormat });
     this.main.attachPrimitive(this.overlay);
     if (config.cone && !comparing) this.main.applyOptions({
@@ -121,6 +128,7 @@ export class ChartEngine {
     this.build(comparing);
     this.chart.subscribeCrosshairMove(this.onMove);
     this.chart.subscribeClick(this.onClick);
+    this.chart.timeScale().subscribeVisibleLogicalRangeChange(this.checkEdge);
     this.overlay.volumeBetween = (from, to) => this.candles.reduce((sum, c) => (c.time >= from && c.time <= to ? sum + c.volume : sum), 0);
     element.addEventListener("pointerdown", this.onDown, true);
     element.addEventListener("touchstart", this.onTouch, { capture: true, passive: false });
@@ -195,7 +203,7 @@ export class ChartEngine {
         const result = points(cs, 0, C.vwap);
         this.events.onNotice(result.length === 0 && cs.length > 0 ? `De historie bij dit tijdvak is te kort voor de VWAP per ${name}. Kies een groter tijdvak.` : null);
         return result;
-      }, (v, c) => ({ label: `VWAP ${name}`, value: v?.value ? `${price(v.value)} (${pct(distancePct(c.close, v.value))})` : "–" }));
+      }, (v, c) => ({ label: `VWAP ${name}`, value: v?.value ? `${price(v.value)} (${pct(distancePct(c.close, v.value))})` : "–", color: C.vwap }));
     }
     let pane = 1;
     if (config.rsi) {
@@ -218,19 +226,32 @@ export class ChartEngine {
     this.chart.panes().forEach((p, i) => p.setStretchFactor(i === 0 ? 4 : 1));
   }
 
+  /** Half a screen early, so the past is there before someone reaches it. */
+  private readonly checkEdge = (): void => {
+    const { range } = this;
+    if (this.fitted && range && range.from < (range.to - range.from) / 2) this.events.onEdge();
+  };
+
   /** Replaces the history. The view stays where it was, except the first time. */
   setCandles(candles: Candle[]): void {
+    // An older piece moves every candle to a higher number; the same prices stay on the screen.
+    const first = this.candles[0]?.time;
+    const moved = first === undefined ? 0 : Math.max(0, candles.findIndex((c) => c.time >= first));
+    const { range } = this;
     this.candles = candles;
+    this.shown = null;
     this.overlay.times = candles.map((c) => c.time);
     this.overlay.cone = this.config.cone ? coneOf(candles) : [];
     this.main.setData(candles.map((c) => this.bar(c)));
     this.drawLayers(true);
     this.setProfile();
+    if (moved > 0 && range && this.fitted) this.chart.timeScale().setVisibleLogicalRange({ from: range.from + moved, to: range.to + moved });
     if (!this.fitted && candles.length > 0) {
       this.fitted = true;
       this.chart.timeScale().setVisibleLogicalRange({ from: candles.length - Math.min(140, candles.length), to: candles.length + this.room });
     }
     this.legend();
+    this.checkEdge();
   }
   setCompare(symbolCandles: Candle[]): void {
     const known = new Set(this.overlay.times);
@@ -255,6 +276,7 @@ export class ChartEngine {
   /** `today` supplies the real opening when the running day is not in the history yet. */
   addTrades(trades: readonly Trade[], today: { open: number | null; high: number | null; low: number | null } | undefined): void {
     if (this.candles.length === 0) return;
+    this.shown ??= this.candles.at(-1)!.close;
     let added = false;
     for (const trade of trades) {
       if ((this.daily || !this.config.extended) && !inRegularSession(trade.time)) continue;
@@ -274,15 +296,24 @@ export class ChartEngine {
       this.main.setData(this.candles.map((c) => this.bar(c)));
       this.drawLayers(true);
     }
-    if (this.frame) return;
-    this.frame = requestAnimationFrame(() => {
-      this.frame = 0;
-      const last = this.candles.at(-1)!;
-      this.main.update(this.bar(last));
+    if (added) this.shown = null;
+    if (!this.frame) this.frame = requestAnimationFrame(this.glide);
+  }
+  /** Moves the drawn price a part of the way each frame, so a trade slides in instead of jumping. */
+  private readonly glide = (): void => {
+    this.frame = 0;
+    const last = this.candles.at(-1)!;
+    const from = this.shown ?? last.close;
+    const gap = last.close - from;
+    const arrived = this.calm || Math.abs(gap) < Math.max(0.002, last.close * 1e-5);
+    this.shown = arrived ? last.close : from + gap * 0.22;
+    this.main.update(this.bar({ ...last, close: this.shown }));
+    if (arrived || Date.now() - this.lastLayers > 1000) {
       if (Date.now() - this.lastLayers > 1000) this.drawLayers(false);
       this.legend();
-    });
-  }
+    }
+    if (!arrived) this.frame = requestAnimationFrame(this.glide);
+  };
 
   private drawLayers(all: boolean): void {
     this.lastLayers = Date.now();

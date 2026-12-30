@@ -108,6 +108,12 @@ export async function mockMarket(page: Page): Promise<Market> {
     const url = new URL(r.request().url());
     const symbol = url.pathname.split("/").pop()!;
     const tf = url.searchParams.get("tf")!;
+    const before = Number(url.searchParams.get("before"));
+    if (before) {
+      const step = STEP[tf]! * 1000;
+      const list = Array.from({ length: 800 }, (_, i) => ({ time: before - (800 - i) * step, open: 60, close: 60 + Math.sin(i / 20), high: 62, low: 58, volume: 1e5 }));
+      return r.fulfill({ json: { candles: list, start: before - 800 * step, done: false } });
+    }
     return r.fulfill({ json: { symbol, candles: candles(symbol, tf), source: "Test", iexFrom: DAILY.has(tf) ? null : NOW - 960_000, fetchedAt: NOW } });
   });
   return {

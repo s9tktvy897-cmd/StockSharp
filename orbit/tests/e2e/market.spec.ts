@@ -103,3 +103,26 @@ for (const size of Object.keys(SIZES) as Size[])
     await expectFits(page);
     await shoot(page, `m-${size}-charts`);
   });
+
+test("the chart fetches the past when someone moves to the left", async ({ page }) => {
+  await mockMarket(page);
+  const asked: number[] = [];
+  page.on("request", (r) => { const q = new URL(r.url()).searchParams; if (q.get("tf") === "1D" && q.get("before")) asked.push(Number(q.get("before"))); });
+  await login(page, "/?s=NVDA");
+  await command(page, "NVDA 1D");
+  const chart = page.locator(".chart-canvas");
+  await expect(chart.locator("canvas").first()).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(asked).toEqual([]);
+  const box = (await chart.boundingBox())!;
+  await page.mouse.move(box.x + 300, box.y + 150);
+  for (let i = 0; i < 14; i++) await page.mouse.wheel(0, 400); // zooming out
+  await expect.poll(() => asked.length).toBeGreaterThan(0);
+  for (let i = 0; i < 12; i++) await page.mouse.wheel(-400, 0);
+  await expect.poll(() => asked.length).toBeGreaterThan(1);
+  // Each question goes on where the last piece began, and none is asked twice.
+  expect([...asked].sort((a, b) => b - a)).toEqual(asked);
+  expect(new Set(asked).size).toBe(asked.length);
+  await expect(page.locator(".chart-past")).toHaveCount(0);
+  await shoot(page, "past");
+});

@@ -1,4 +1,4 @@
-import { FETCH_PLANS, type Candle, type CandleSet, type PlanKey, isIntraday } from "../../shared/market.ts";
+import { FETCH_PLANS, type Candle, type CandleSet, type OlderCandles, type PlanKey, isIntraday } from "../../shared/market.ts";
 import type { Breadth, DailyRow } from "../../shared/macro.ts";
 import { cached } from "../cache.ts";
 import { env } from "../env.ts";
@@ -72,6 +72,22 @@ export async function candles(symbol: string, key: PlanKey, now = Date.now()): P
     }
     return { symbol, candles: all, source: NAME, iexFrom, fetchedAt: now };
   }, now);
+}
+
+/** The free plan of the source goes back to the start of 2016. */
+const FIRST = Date.parse("2016-01-01T00:00:00Z");
+/** What came before the first candle on the screen, so the past fills in while someone scrolls to the left. */
+export async function olderCandles(symbol: string, key: PlanKey, before: number): Promise<OlderCandles> {
+  const plan = FETCH_PLANS[key];
+  if (before <= FIRST) return { candles: [], start: FIRST, done: true };
+  return cached(`older/${symbol}/${plan.bar}/${plan.days}/${before}`, 3_600_000, async () => {
+    // At least two weeks, so a long weekend never gives an empty answer.
+    const start = Math.max(FIRST, Math.floor((before - Math.max(14, plan.days * 1.5) * DAY) / DAY) * DAY);
+    // The free plan refuses the last 15 minutes, which are never older than the screen anyway.
+    const list = await bars(symbol, plan.bar, "sip", start, Math.min(before - 1, Date.now() - SIP_DELAY));
+    // Two weeks or more without a trade: the share was not on the exchange yet.
+    return { candles: list, start, done: start === FIRST || list.length === 0 };
+  });
 }
 
 const newYorkDay = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" });

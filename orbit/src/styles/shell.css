@@ -48,9 +48,9 @@
 .clock .clock-time { text-align: right; font-size: 15px; }
 .clock .clock-phase { grid-column: 1 / -1; font-size: 12px; line-height: 1.2; }
 .session-bar { display: block; width: 100%; height: 9px; margin-top: 2px; border-radius: var(--round-s); }
-.session-bar rect { fill: rgb(216 195 160 / 0.14); }
-.session-bar :is([data-phase="voorbeurs"], [data-phase="nabeurs"]) { fill: rgb(216 195 160 / 0.55); }
-.session-bar [data-phase="nacht"] { fill: rgb(216 195 160 / 0.25); }
+.session-bar rect { fill: rgb(255 255 255 / 0.14); }
+.session-bar :is([data-phase="voorbeurs"], [data-phase="nabeurs"]) { fill: rgb(255 255 255 / 0.55); }
+.session-bar [data-phase="nacht"] { fill: rgb(255 255 255 / 0.25); }
 .session-bar [data-phase="open"] { fill: var(--accent); }
 .session-bar .session-now { fill: var(--ink); }
 
@@ -58,7 +58,7 @@
 .tabs { position: relative; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; padding: 6px 8px; }
 .tabs button { position: relative; flex: none; padding: 5px 13px; color: var(--ink-2); font-weight: 500; border-radius: 999px; transition: color 180ms, background-color 180ms; }
 .tabs button span { margin-right: 6px; color: var(--ink-3); font-size: 11px; }
-.tabs button:hover { color: var(--ink); background: rgb(216 195 160 / 0.08); }
+.tabs button:hover { color: var(--ink); background: rgb(255 255 255 / 0.08); }
 .tabs button[aria-current] { color: var(--accent); }
 .tabs button[aria-current] span { color: var(--accent); }
 .glider { position: absolute; left: 0; top: 0; pointer-events: none; border-radius: 999px; background: var(--accent-soft); transition: transform 260ms var(--ease), width 260ms var(--ease); }
@@ -69,7 +69,7 @@
 
 /* Panels */
 .panel { display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; overflow: hidden; background: var(--glass); border: 1px solid var(--line); border-radius: var(--round); transition: border-color 220ms, box-shadow 220ms; }
-.panel:focus-within { border-color: rgb(216 195 160 / 0.36); }
+.panel:focus-within { border-color: rgb(255 255 255 / 0.36); }
 .panel[data-target] { border-color: var(--accent); }
 .panel[data-full] { position: fixed; inset: 0; z-index: 40; border: 0; border-radius: 0; background: var(--panel); padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); animation: zoom 260ms var(--ease); }
 @keyframes zoom { from { opacity: 0; scale: 0.98; } }
@@ -87,7 +87,7 @@
 .loading span { width: 120px; height: 3px; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--accent), transparent) 0 0 / 60px 3px no-repeat var(--line); animation: scan 1s linear infinite; }
 @keyframes scan { from { background-position: -60px 0; } to { background-position: 120px 0; } }
 .hint { color: var(--ink-3); font-size: 12.5px; margin-top: 10px; max-width: 75ch; }
-.notice { padding: 10px 14px; border: 1px solid rgb(224 170 88 / 0.28); border-radius: var(--round-s); background: var(--warn-soft); max-width: 90ch; }
+.notice { padding: 10px 14px; border: 1px solid rgb(240 180 41 / 0.28); border-radius: var(--round-s); background: var(--warn-soft); max-width: 90ch; }
 .notice[data-tone="error"] { border-color: rgb(229 98 90 / 0.35); background: rgb(229 98 90 / 0.1); }
 
 .splitter { position: relative; cursor: col-resize; touch-action: none; }

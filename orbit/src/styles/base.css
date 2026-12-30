@@ -1,29 +1,29 @@
 :root {
   --void: #000;
-  --deck: #0a0a09;
-  --panel: #0c0c0b;
-  --head: #131312;
-  --glass: #0c0c0b;
-  --float: rgb(20 20 19 / 0.9);
-  --raise: rgb(255 248 235 / 0.06);
+  --deck: #0a0a0a;
+  --panel: #0c0c0c;
+  --head: #131313;
+  --glass: #0c0c0c;
+  --float: rgb(20 20 20 / 0.9);
+  --raise: rgb(255 255 255 / 0.06);
   --field: #050505;
-  --line: #22211f;
-  --line-strong: #3b3934;
+  --line: #222222;
+  --line-strong: #383838;
   --shine: none;
-  --ink: #edeae3;
-  --ink-2: #b5b0a5;
-  --ink-3: #8f8a7f;
+  --ink: #ededed;
+  --ink-2: #b0b0b0;
+  --ink-3: #8c8c8c;
   
-  --accent: #d8c3a0;
-  --accent-ink: #d8c3a0;
-  --on-accent: #14110b;
-  --accent-soft: rgb(216 195 160 / 0.14);
-  --warn: #e0aa58;
-  --warn-soft: rgb(224 170 88 / 0.08);
-  --ice: #cbbd9f;
+  --accent: #f7f7f7;
+  --accent-ink: #f7f7f7;
+  --on-accent: #0a0a0a;
+  --accent-soft: rgb(255 255 255 / 0.14);
+  --warn: #f0b429;
+  --warn-soft: rgb(240 180 41 / 0.08);
+  --ice: #d2d2d2;
   --up: #4ab07c;
   --down: #e5625a;
-  --up-flash: rgb(216 195 160 / 0.3);
+  --up-flash: rgb(255 255 255 / 0.3);
   --down-flash: rgb(229 98 90 / 0.3);
   --sans: "Libre Franklin Variable", "Franklin Gothic Medium", "Helvetica Neue", Arial, sans-serif;
   --mono: var(--sans);
@@ -68,7 +68,7 @@ input, select, textarea {
   font-size: 13px;
   transition: border-color 160ms, box-shadow 160ms;
 }
-input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgb(216 195 160 / 0.22); outline: none; }
+input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgb(255 255 255 / 0.22); outline: none; }
 option { background: var(--panel); }
 ::placeholder { color: var(--ink-3); opacity: 1; }
 
@@ -84,10 +84,10 @@ option { background: var(--panel); }
   white-space: nowrap;
   transition: background-color 160ms, border-color 160ms, box-shadow 160ms, scale 160ms var(--ease);
 }
-.btn:hover { background: rgb(216 195 160 / 0.22); border-color: rgb(216 195 160 / 0.45); }
+.btn:hover { background: rgb(255 255 255 / 0.22); border-color: rgb(255 255 255 / 0.45); }
 .btn:active, .group > button:active, .rail button:active { scale: 0.96; }
-.btn.primary { background: var(--accent); border-color: rgb(216 195 160 / 0.5); color: var(--on-accent); font-weight: 600; }
-.btn.primary:hover { background: #e6d5b8; }
+.btn.primary { background: var(--accent); border-color: rgb(255 255 255 / 0.5); color: var(--on-accent); font-weight: 600; }
+.btn.primary:hover { background: #ffffff; }
 .btn.danger { color: var(--down); }
 .btn:disabled { opacity: 0.6; cursor: progress; }
 .link { color: var(--ice); font: inherit; }

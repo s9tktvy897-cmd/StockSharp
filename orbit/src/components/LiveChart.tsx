@@ -4,6 +4,7 @@ import { FETCH_PLANS, type PlanKey, isIntraday } from "../../shared/market";
 import { candleKey, fetchCandles } from "../api/market";
 import { type ChartConfig, withVwap } from "../chart/config";
 import { ChartEngine, type LegendItem, type Mark } from "../chart/engine";
+import { useHistory } from "../chart/useHistory";
 import { type Trade, prepare } from "../lib/candles";
 import { CLICKS, type Drawing, type DrawingKind, isDrawing } from "../lib/drawings";
 import { num, time } from "../lib/format";
@@ -182,8 +183,12 @@ export const LiveChart = memo(function LiveChart({ symbol, compare = null, confi
   const main = useCandles(symbol, config.tf);
   const other = useCandles(compare, config.tf);
   const { tf, extended } = config;
+  const mainPast = useHistory(symbol, tf, main.data?.candles);
+  const otherPast = useHistory(compare, tf, other.data?.candles);
+  const loadOlder = useRef(() => {});
+  useEffect(() => { loadOlder.current = () => { void mainPast.older(); void otherPast.older(); }; }, [mainPast.older, otherPast.older]); // eslint-disable-line
   const key = `${symbol}/${tf}`;
-  const candles = useMemo(() => (main.data ? prepare(main.data.candles, tf, extended) : []), [main.data, tf, extended]);
+  const candles = useMemo(() => prepare(mainPast.candles, tf, extended), [mainPast.candles, tf, extended]);
   const save = useCallback((drawing: Drawing) => update("drawings", (d) => ({ ...d, [drawing.id]: { ...drawing, symbol } })), [update, symbol]);
   const ready = (main.data?.candles.length ?? 0) > 0;
 
@@ -201,7 +206,7 @@ export const LiveChart = memo(function LiveChart({ symbol, compare = null, confi
         setHidden(false);
         setSelected(drawing.id);
       },
-      onChange: save,
+      onChange: save, onEdge: () => loadOlder.current(),
     });
     engine.current = chart;
     setNotice(null);
@@ -214,16 +219,17 @@ export const LiveChart = memo(function LiveChart({ symbol, compare = null, confi
 
   useEffect(() => {
     if (!engine.current || !main.data) return;
-    engine.current.setCandles(prepare(main.data.candles, tf, extended));
+    // Live prices change the last candles, so the engine gets its own copy.
+    engine.current.setCandles(candles.map((c) => ({ ...c })));
     if (kept.current.key === key && kept.current.range) engine.current.range = kept.current.range;
     kept.current = { key: "", range: null };
     engine.current.addTrades(recent.current.filter((t) => t.time > main.data!.fetchedAt), getQuote(symbol));
-  }, [main.data, config, compare, key, symbol, tf, extended]);
+  }, [main.data, candles, config, compare, key, symbol]);
   useEffect(() => {
-    if (other.data && main.data) engine.current?.setCompare(prepare(other.data.candles, tf, extended));
-  }, [other.data, main.data, config, compare, tf, extended]);
-  useEffect(() => engine.current?.setMarks(marks), [marks, main.data, config, compare, key]);
-  useEffect(() => engine.current?.setDrawings(drawings, selected), [drawings, selected, main.data, config, compare, key]);
+    if (other.data && main.data) engine.current?.setCompare(prepare(otherPast.candles, tf, extended));
+  }, [other.data, otherPast.candles, candles, main.data, config, compare, tf, extended]);
+  useEffect(() => engine.current?.setMarks(marks), [marks, main.data, candles, config, compare, key]);
+  useEffect(() => engine.current?.setDrawings(drawings, selected), [drawings, selected, main.data, candles, config, compare, key]);
   useEffect(() => engine.current?.setTool(tool), [tool, config, compare, key, ready]);
   useEffect(() => engine.current?.setMagnet(magnet), [magnet, config, compare, key, ready]);
   useEffect(() => engine.current?.setHidden(hidden), [hidden, config, compare, key, ready]);
@@ -265,12 +271,14 @@ export const LiveChart = memo(function LiveChart({ symbol, compare = null, confi
           <Message title={`Geen koershistorie voor ${symbol}`}>De bron kent dit symbool niet, of heeft er voor dit tijdvak geen handel van.</Message>
         ))}
         {ready && <Legend items={legend} />}
+        {ready && mainPast.loading && <p className="chart-past" role="status">Oudere koersen laden</p>}
         <div ref={box} className="chart-canvas" data-tool={tool ?? undefined} role="img" aria-label={`Koersgrafiek van ${symbol}, tijdvak ${tf}`} />
         {tool && <p className="chart-hint" role="status">{hintFor(tool)}</p>}
         {ready && chosen && !tool && !hidden && <DrawingCard key={chosen.id} drawing={chosen} candles={candles} onChange={save} onRemove={remove} onClose={() => setSelected(null)} />}
       </div>
       </div>
       <p className="chart-foot">
+        {ready && !failure && mainPast.error && <span data-tone="error">Oudere koersen: {mainPast.error}</span>}
         {ready && failure && <span data-tone="error">{failure.message}</span>}
         {notice && <span data-tone="warn">{notice}</span>}
         {ready && (iex

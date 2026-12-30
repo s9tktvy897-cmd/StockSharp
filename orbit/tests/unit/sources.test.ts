@@ -1,8 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { clearCache } from "../../server/cache.ts";
-import { candles } from "../../server/sources/alpaca.ts";
+import { candles, olderCandles } from "../../server/sources/alpaca.ts";
 import { searchListings, toListings } from "../../server/sources/directory.ts";
 import { quote } from "../../server/sources/finnhub.ts";
+import { momentFrom } from "../../server/params.ts";
+import { extend, join } from "../../src/lib/history.ts";
+import { wallClock } from "../../src/lib/marketHours.ts";
 import { resetRest } from "../../server/sources/upstream.ts";
 
 const fetchMock = vi.fn<(url: URL, init: RequestInit) => Promise<Response>>();
@@ -85,5 +88,43 @@ describe("Alpaca", () => {
     expect(set.candles).toHaveLength(2);
     expect(set.iexFrom).toBeNull();
     expect(fetchMock.mock.calls[1]![0].searchParams.get("page_token")).toBe("p2");
+  });
+});
+
+describe("older candles", () => {
+  const c = (time: number, close = 1) => ({ time, open: 1, high: 1, low: 1, close, volume: 1 });
+  it("asks for the piece before a moment, and stops in 2016", async () => {
+    fetchMock.mockImplementation(answer({ bars: { NVDA: [{ t: "2026-11-02T15:00:00Z", o: 1, h: 1, l: 1, c: 1, v: 1 }] } }));
+    const before = Date.parse("2026-12-09T14:30:00Z");
+    // 21 days × 1.5 = 31.5 days earlier, at the start of that day.
+    expect(await olderCandles("NVDA", "5m", before)).toMatchObject({ start: Date.parse("2026-11-08T00:00:00Z"), done: false });
+    const url = fetchMock.mock.calls[0]![0];
+    expect(new URL(url).searchParams.get("end")).toBe("2026-12-09T14:29:59.999Z");
+    expect(await olderCandles("NVDA", "1D", Date.parse("2020-12-31T05:00:00Z"))).toMatchObject({ start: Date.parse("2016-01-01T00:00:00Z"), done: true });
+    fetchMock.mockImplementation(answer({ bars: {} }));
+    expect(await olderCandles("NEWCO", "5m", before)).toMatchObject({ candles: [], done: true });
+    fetchMock.mockClear();
+    expect(await olderCandles("NVDA", "1D", Date.parse("2016-01-01T00:00:00Z"))).toMatchObject({ candles: [], done: true });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+  it("accepts only a moment in the past", () => {
+    expect(momentFrom(null)).toBeNull();
+    expect(momentFrom("1700000000000")).toBe(1700000000000);
+    for (const bad of ["", "abc", "1e12", "9999999999999", "-1"]) expect(() => momentFrom(bad)).toThrow();
+  });
+  it("joins without gaps or doubles, also after the latest answer moved up a day", () => {
+    const past = extend(null, [c(3), c(4)], { candles: [c(1), c(2), c(3, 9)], start: 1, done: false });
+    expect(past.candles.map((x) => [x.time, x.close])).toEqual([[1, 1], [2, 1], [3, 1], [4, 1]]);
+    expect(join(past, [c(4, 5), c(5)]).map((x) => [x.time, x.close])).toEqual([[1, 1], [2, 1], [3, 1], [4, 5], [5, 1]]);
+    expect(extend(past, [c(4), c(5)], { candles: [c(0)], start: 0, done: true })).toMatchObject({ start: 0, done: true, candles: [{ time: 0 }, { time: 1 }, { time: 2 }, { time: 3 }, { time: 4 }, { time: 5 }] });
+  });
+  it("reads the clock the same way with its memory, also when the clocks change", () => {
+    const f = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/New_York", dateStyle: "short", timeStyle: "short" });
+    for (const from of ["2026-03-08T04:00:00Z", "2026-11-01T04:00:00Z", "2026-12-31T03:00:00Z"])
+      for (let i = 0; i < 40; i++) {
+        const at = Date.parse(from) + i * 7 * 60_000 + 1234;
+        const { day, minutes } = wallClock(at, "America/New_York");
+        expect(`${day} ${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`).toBe(f.format(at));
+      }
   });
 });

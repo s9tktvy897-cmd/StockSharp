@@ -23,6 +23,9 @@ export type CandleSet = {
   fetchedAt: number;
 };
 
+/** One more piece of the past. The next question goes on before `start`; `done` when the source has nothing older. */
+export type OlderCandles = { candles: Candle[]; start: number; done: boolean };
+
 /** What the server fetches for each time frame. Hours are built in the browser from half hours, starting at 9:30. */
 export const FETCH_PLANS = {
   "1m": { bar: "1Min", days: 5 },

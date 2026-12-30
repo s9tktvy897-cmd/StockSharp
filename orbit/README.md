@@ -15,7 +15,7 @@ nergens orders plaatsen en geeft geen koop- of verkoopadvies.
 | 6. Persoonlijk | Klaar. Portefeuille in dollar en euro met de dagkoers van de ECB, het effect van de dollar apart, verdeling en samenhang |
 | 7. Wereldbol en afwerking | Klaar. Nieuws op de bol getest met de echte bron. Bekeken op een echte iPhone |
 | 8. Eindcontrole | Tests, snelheid, toegankelijkheid en beveiliging gecontroleerd |
-| 9. Nieuw uiterlijk en hulpmiddelen | Klaar. Zwart met beige, een tekenbalk naast de grafiek, posities, prognose en bandbreedte |
+| 9. Nieuw uiterlijk en hulpmiddelen | Klaar. Zwart met wit, een tekenbalk naast de grafiek, posities, prognose en bandbreedte |
 | 10. Extra onderzoek | Opties, schuld, jaarverslagen, leenbaarheid, bijgestelde verwachtingen en geld in het systeem. SEC en FRED getest met echte cijfers. De opties en leenbaarheid van Alpaca nog niet |
 
 Een scherm zonder aangesloten bron zegt dat ook. Er staan nergens verzonnen koersen of berichten.
@@ -118,6 +118,7 @@ het apparaat dat als laatste opslaat.
 - Er zijn hooguit 50 live aandelen tegelijk. Wat op het scherm staat, gaat voor.
 - De grafiek gebruikt data van alle beurzen tot 15 minuten geleden. Het laatste stuk komt van één beurs (IEX), dus het
   volume is daar te laag. De grafiek zegt dat met `IEX-SCHATTING`.
+- De grafiek laadt oudere koersen bij als je naar links schuift of uitzoomt, tot 2016 of 60.000 candles per tijdvak.
 - TradingView is vertraagd (meestal 15 minuten) en in het Engels: de widgets negeren de taal Nederlands. De Pro-grafiek
   onthoudt je tekeningen niet.
 - Koersdoelen staan alleen in de grafiek en op de site van TradingView. Losse doelen per bank vragen een betaalde bron.

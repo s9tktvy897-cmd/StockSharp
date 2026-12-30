@@ -76,8 +76,24 @@ export const EXCHANGES: readonly Exchange[] = [
 export const NEW_YORK = EXCHANGES[0]!;
 
 const formatters = new Map<string, Intl.DateTimeFormat>();
-/** The wall clock in a time zone: the date, and the minutes since midnight. */
+const hours = new Map<string, { day: string; minutes: number }>();
+/**
+ * The wall clock in a time zone: the date, and the minutes since midnight. A chart asks this for tens of thousands of
+ * candles. Clocks only change on a whole hour, so one answer of the slow formatter serves the hour.
+ */
 export function wallClock(ms: number, zone: string): { day: string; minutes: number } {
+  const hour = Math.floor(ms / 3_600_000);
+  const key = `${hour}${zone}`;
+  let start = hours.get(key);
+  if (!start) {
+    if (hours.size > 50_000) hours.clear();
+    hours.set(key, (start = readClock(hour * 3_600_000, zone)));
+  }
+  const minutes = start.minutes + Math.floor((ms - hour * 3_600_000) / 60_000);
+  // Zones with a half hour can pass midnight within the hour.
+  return minutes < 1440 ? { day: start.day, minutes } : readClock(ms, zone);
+}
+function readClock(ms: number, zone: string): { day: string; minutes: number } {
   let f = formatters.get(zone);
   if (!f) {
     f = new Intl.DateTimeFormat("en-CA", {

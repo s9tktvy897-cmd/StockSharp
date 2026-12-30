@@ -304,7 +304,7 @@ function dot(c: Context, [x, y]: Spot, color: string = COLOR.accent): void {
   c.save();
   c.beginPath();
   c.arc(x, y, 5, 0, Math.PI * 2);
-  c.fillStyle = "#141413";
+  c.fillStyle = "#141414";
   c.fill();
   c.lineWidth = 2;
   c.strokeStyle = color;
