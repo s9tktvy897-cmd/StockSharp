@@ -42,6 +42,19 @@ test("options, debt, report, borrowing and estimates explain themselves", async 
   await expect(page.locator('[data-panel="markt"]')).toContainText("Geld in het systeem");
 });
 
+test("no field makes an iPhone zoom in", async ({ browser }) => {
+  const page = await open(browser, "telefoon");
+  await mockMarket(page);
+  await login(page, "/?s=NVDA");
+  for (const screen of ["NVDA NOTITIES", "GRAFIEKEN", "SCREEN", "PORT", "ALERTS", "NIEUWS"]) {
+    await command(page, screen);
+    await page.waitForTimeout(200);
+    const small = await page.locator("input, select, textarea").evaluateAll((all) => all.filter((e) => parseFloat(getComputedStyle(e).fontSize) < 16).map((e) => e.outerHTML.slice(0, 80)));
+    expect(small, screen).toEqual([]);
+  }
+  await page.close();
+});
+
 test("why: the parts add up, and every section has an answer", async ({ page }) => {
   await mockMarket(page);
   await login(page, "/?s=NVDA");

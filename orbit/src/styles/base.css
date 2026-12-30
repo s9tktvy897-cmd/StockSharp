@@ -103,8 +103,6 @@ option { background: var(--panel); }
 
 @media (max-width: 760px) {
   :root { --control: 44px; }
-  /* Safari zooms the page when a field has smaller text than this. */
-  input, select, textarea { font-size: 16px; }
   .icon-btn { width: 44px; height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {

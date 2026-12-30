@@ -465,3 +465,9 @@ details summary { cursor: pointer; color: var(--ice); padding: 4px 0; }
 .relations li { padding: 5px 0; border-bottom: 1px solid var(--line); }
 .relations details p { max-width: 85ch; color: var(--ink-2); overflow-wrap: anywhere; }
 .relations .link { font-family: var(--mono); font-weight: 600; }
+
+/* An iPhone zooms the whole page in on a field with letters below 16 px. This has to win from every smaller size above. */
+@media (pointer: coarse), (max-width: 760px) { :root:root:root :is(input, select, textarea) { font-size: 16px; } }
+@media (max-width: 760px) { .bars-row small { font-size: 11px; } }
+/* Installed on an iPhone, dvh leaves out the status bar, which left an empty strip below the menu. There are no browser bars, so vh is right. */
+@media (display-mode: standalone) { .shell { height: 100vh; } .login { min-height: 100vh; } }

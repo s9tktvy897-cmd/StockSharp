@@ -55,7 +55,7 @@ export function OptionsTab({ symbol }: { symbol: string }) {
                 <div className="scroll-x" tabIndex={0}>
                   <table className="data">
                     <thead><tr><th>Tot en met</th><th>Beweging</th><th>Van</th><th>Tot</th></tr></thead>
-                    <tbody>{chosen(o.expiries).map((e) => <tr key={e.date}><th scope="row">{day(e.date)}<small>{num(e.days, 0)} dagen</small></th><td>{around(e.move)}</td><td>{price(o.price * (1 - e.move / 100))}</td><td>{price(o.price * (1 + e.move / 100))}</td></tr>)}</tbody>
+                    <tbody>{chosen(o.expiries).map((e) => <tr key={e.date}><th scope="row">{day(e.date)}<small>{num(e.days, 0)} {Math.round(e.days) === 1 ? "dag" : "dagen"}</small></th><td>{around(e.move)}</td><td>{price(o.price * (1 - e.move / 100))}</td><td>{price(o.price * (1 + e.move / 100))}</td></tr>)}</tbody>
                   </table>
                 </div>
                 <p className="hint">Dit volgt uit de prijs van opties: hoe meer beweging handelaren verwachten, hoe duurder ze zijn. In theorie blijft de koers ongeveer twee van de drie keer binnen deze grenzen. Het zegt niets over de richting en het is geen voorspelling.</p>
