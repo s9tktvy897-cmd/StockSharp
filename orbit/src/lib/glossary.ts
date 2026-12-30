@@ -65,7 +65,6 @@ export const GLOSSARY: readonly TermGroup[] = [
     { name: "Sectorrotatie", text: "Welke sectoren het beter of slechter doen dan de hele markt.", formula: "rendement van de sector − rendement van SPY", source: ALP, at: { screen: "radar" } },
   ] },
   { title: "Buiten de beurs", terms: [
-    { name: "Stroomverbruik", text: "Hoeveel stroom de VS gebruikt. Groeit het, dan draaien fabrieken en datacenters harder, of het is erg koud of warm.", source: "EIA", at: { screen: "energie" } },
   ] },
   { title: "Gebeurtenissen", terms: [
     { name: "Relatief volume", text: "Hoeveel er vandaag wordt verhandeld tegenover een normale dag op hetzelfde moment. Bij 3× is er drie keer zoveel handel, vaak door nieuws.", formula: "volume tot nu ÷ (gemiddelde van 20 dagen × deel van de dag)", source: ALP, at: { screen: "kansen" } },

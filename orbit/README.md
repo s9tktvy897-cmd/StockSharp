@@ -19,7 +19,7 @@ nergens orders plaatsen en geeft geen koop- of verkoopadvies.
 | 10. Extra onderzoek | Opties, schuld, jaarverslagen, leenbaarheid, bijgestelde verwachtingen en geld in het systeem. SEC en FRED getest met echte cijfers. De opties en leenbaarheid van Alpaca nog niet |
 | 11. Opbouw en wereldbol | Klaar. Marktmonitor boven de grafiek, gegevens rechts, tabblad Live, aardbol met satellietbeelden en nieuws in kleur |
 | 12. Functies van een Bloomberg-terminal | Macro, Fondsen, Overnames, Begrippen, tabblad Relaties, en grote blokken in het tabblad Live |
-| 13. Energie | Stroomverbruik van de EIA. Cijferdatums komen nu uit het bericht van het bedrijf zelf |
+| 13. Cijferdatums | Cijferdatums komen nu uit het bericht van het bedrijf zelf |
 | 14. Live nieuws en Kansen | Nieuws komt vanzelf binnen en werkt cijferdatums meteen bij. Nieuw scherm met aandelen die hard kunnen bewegen. De server start sneller |
 
 Een scherm zonder aangesloten bron zegt dat ook. Er staan nergens verzonnen koersen of berichten.
@@ -50,7 +50,7 @@ Typ ze in de zoekbalk. Met "bij een aandeel" zet je het symbool ervoor, zoals `N
 | `HFS` | Fondsen |
 | `MARB` | Overnames |
 | `ECTR`, `CCRV`, `YAS`, `DEBT` | Macro |
-| `KANSEN`, `ENERGIE` | Eigen woorden van ORBIT, dus geen codes van Bloomberg |
+| `KANSEN` | Eigen woorden van ORBIT, dus geen codes van Bloomberg |
 | `AGENDA`, `SRCH`, `PORT`, `BMAP` | Agenda (bij Bloomberg `ECO`), Screener, Portefeuille, Wereld |
 
 `ECO`, `IP`, `SI`, `FA` en `OWN` zijn ook symbolen van echte bedrijven. Los getypt openen ze dus dat bedrijf.
@@ -180,12 +180,12 @@ het apparaat dat als laatste opslaat.
   Zijn ze op, dan kan de site tot de volgende maand stil liggen. Zet daarom wijzigingen gebundeld live.
 - **Grafiek op de telefoon:** begint met alleen koers en volume. EMA, VWAP, RSI en de rest zet je aan bij Indicatoren of VWAP. De
   telefoon onthoudt dat zelf en verandert niets aan je laptop.
-- **Energie:** vergelijkt met dezelfde weekdagen een jaar eerder (52 weken).
-  De EIA is de energiedienst van de Amerikaanse overheid en loopt ongeveer een dag achter.
 - **Cijferdatums:** staat de datum in een bericht van het bedrijf, dan zie je "Bevestigd" of "Volgens" met de bron. Anders
   staat er "Geschat", want de kalender van Finnhub gokt soms. Bij je eigen aandelen toont ORBIT de gok pas als het nieuws is
   doorzocht. Van de grootste andere bedrijven zoekt de server elke vier uur een paar datums op. Het nieuws toont eerst alleen de laatste dagen.
-- Nieuws op de wereldbol komt van GDELT. Een computer kiest daar het onderwerp, de kleur en de plaats, dus dat gaat soms mis.
+- Wereldnieuws komt van GDELT: Engelstalige sites uit de hele wereld, elke 15 minuten nieuw, hooguit 500 berichten van de laatste
+  24 uur. ORBIT houdt berichten over geld, handel, energie en oorlog over en laat reclame weg. Een computer kiest het onderwerp en
+  de plaats, dus dat gaat soms mis. "12 sites" betekent dat zoveel sites dezelfde kop brachten.
 - De beelden van de aarde zijn van NASA (Blue Marble en Black Marble, vrij van rechten), uit het pakket three-globe (MIT). De
   lichtgrens is die van dit moment. Wolken staan er niet op, want daar is geen actuele bron voor. Zonder WebGL komt er een gewone kaart.
 - Tabblad Live: transacties komen van Finnhub en tellen vanaf het openen van het tabblad. Een orderboek is niet gratis.

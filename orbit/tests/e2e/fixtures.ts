@@ -1,5 +1,4 @@
 import type { Page, WebSocketRoute } from "@playwright/test";
-import { GRIDS } from "../../shared/signals";
 
 
 /**
@@ -103,9 +102,6 @@ export async function mockMarket(page: Page): Promise<Market> {
   });
   const traded = (country: string, imports: number, exports: number) => ({ country, imports, exports, balanceBefore: imports - exports + 5 });
   await page.route("**/api/company/*/next", (r) => r.fulfill({ json: { next: r.request().url().includes("/NVDA/") ? { symbol: "NVDA", date: "2027-01-15", hour: "na", epsEstimate: 2, revenueEstimate: 1e9, quarter: 4, year: 2026, guessed: "2027-01-14", basis: { kind: "bedrijf", source: "GlobeNewswire", url: "https://example.com/", time: NOW - 86_400_000 } } : null } }));
-  const wave = (scale: number) => Array.from({ length: 1460 }, (_, i) => Math.round(scale * (1 + i / 14_600 + Math.sin(i / 58) / 6)));
-  await page.route("**/api/energy", (r) => r.fulfill({ json: { start: iso(1460), series: GRIDS.map((g, i) => ({ id: g.id, values: wave(1.1e7 / (i + 1)) })), problems: [], fetchedAt: NOW } }));
-  await page.route("**/api/energy/*", (r) => r.fulfill({ json: { id: "US48", fetchedAt: NOW, hours: Array.from({ length: 336 }, (_, i) => ({ time: Math.floor(NOW / 3_600_000 - 336 + i) * 3_600_000, value: 450_000 + Math.round(Math.sin(i / 3.8) * 60_000) })) } }));
   await page.route("**/api/economy", (r) => r.fulfill({ json: {
     trade: { until: "2026-11-01", world: traded("Wereld", 3700, 2400), rows: [traded("Mexico", 635, 389), traded("Europese Unie", 569, 455), traded("Verenigd Koninkrijk", 66, 112)] },
     debt: { date: "2026-07-01", total: 40000, holders: [{ name: "Amerikaanse beleggers, banken en fondsen", value: 18000, before: 16000 }, { name: "Buitenland", value: 9300, before: 9100 }] },
@@ -123,7 +119,7 @@ export async function mockMarket(page: Page): Promise<Market> {
   await page.route("**/api/company/*/report", (r) => r.fulfill({ json: { form: "10-K", filed: iso(60), url: "https://www.sec.gov/a", beforeFiled: iso(425), beforeUrl: "https://www.sec.gov/b", risks: { added: Array.from({ length: 9 }, (_, i) => sentence(i)), removed: [sentence(20)], sentences: 300, words: 11000, wordsBefore: 10000 }, dependence: ["One made-up customer represented 22% of total revenue."], relations: [{ symbol: "AMD", name: "Advanced Micro Devices", role: "concurrent", text: "Our competitors include Advanced Micro Devices." }, { symbol: "MSFT", name: "Microsoft", role: "klant", text: "Our customers include Microsoft." }, { symbol: "AAPL", name: "Apple", role: "leverancier", text: "We buy parts from Apple." }], fetchedAt: NOW } }));
   await page.route("**/api/company/*/attention", (r) => r.fulfill({ json: { news: [10, 12, 9, 11, 30].map((count, i) => ({ until: iso(28 - i * 7), count, capped: false })), views: { title: "Testbedrijf", days: Array.from({ length: 60 }, (_, i) => ({ date: iso(60 - i), views: i > 52 ? 3000 : 1000 })) }, problem: null } }));
   await page.route("**/api/rate*", (r) => r.fulfill({ json: new URL(r.request().url()).searchParams.get("date") ? { date: iso(200), usdPerEur: 1.25 } : { date: iso(1), usdPerEur: 1 } }));
-  const spot = (id: number, place: string, lat: number, lon: number, exact = true) => ({ kind: ["conflict", "handel", "energie", "rente", "beurs"][id % 5], id: `w${id}`, title: `Wereldbericht nummer ${id}`, url: `https://example.com/${id}`, source: "voorbeeld.com", time: NOW - id * 600_000, place, lat, lon, exact });
+  const spot = (id: number, place: string, lat: number, lon: number, exact = true) => ({ kind: ["conflict", "handel", "energie", "rente", "beurs"][id % 5], id: `w${id}`, title: `Wereldbericht nummer ${id}`, url: `https://example.com/${id}`, source: "voorbeeld.com", time: NOW - id * 600_000, place, lat, lon, exact, country: id === 2 ? "Australië" : id === 4 ? "India" : "Frankrijk", part: id === 2 ? "Oceanië" : id === 4 ? "Azië" : "Europa", sites: id });
   await page.route("**/api/world", (r) => r.fulfill({ json: { fetchedAt: NOW, stories: [spot(1, "Parijs, France", 48.8667, 2.3333), spot(2, "Sydney, Australia", -33.8833, 151.217), spot(3, "Parijs, France", 48.8667, 2.3333), spot(4, "India", 20, 77, false)] } }));
   await page.route("**/api/quotes?*", (r) => {
     const symbols = new URL(r.request().url()).searchParams.get("symbols")!.split(",").filter((s) => PRICE[s]);

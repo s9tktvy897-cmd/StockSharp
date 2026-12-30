@@ -19,7 +19,9 @@ export const KINDS: Record<NewsKind, { label: string; color: string }> = {
   handel: { label: "Handel en sancties", color: "#c99bff" },
   energie: { label: "Energie", color: "#ffb02e" },
   rente: { label: "Rente en inflatie", color: "#58b2ff" },
-  beurs: { label: "Beurs en bedrijven", color: "#2fe0b5" },
+  economie: { label: "Economie", color: "#f58ec1" },
+  beurs: { label: "Beurs", color: "#2fe0b5" },
+  bedrijven: { label: "Bedrijven", color: "#b9d84a" },
 };
 const PHASE_COLOR: Record<string, string> = { open: "#59e08f", voorbeurs: "#f0b429", nabeurs: "#f0b429", nacht: "#f0b429", lunch: "#f0b429", gesloten: "#9a9a9a" };
 /** Cards at one side: at most three, and only as many as fit. */

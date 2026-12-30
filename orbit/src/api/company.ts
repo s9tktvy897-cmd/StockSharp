@@ -5,7 +5,6 @@ import type { Blocks, Deals, Economy, Fund, FundHit } from "../../shared/markets
 import type { MoversAnswer } from "../../shared/movers";
 import type { Filing, Holders, Ownership, Politicians, ShortData } from "../../shared/ownership";
 import type { Borrow, Credit, OptionsView, ReportView, Revisions } from "../../shared/research";
-import type { Energy, Hours } from "../../shared/signals";
 import type { Rate, WorldNews } from "../../shared/world";
 import type { Day } from "../lib/analysis";
 import type { InsiderTrade } from "../lib/insiders";
@@ -114,14 +113,12 @@ export const useFundSearch = (q: string) => useQuery({ queryKey: ["funds", q], q
 export const useDeals = () => useQuery({ queryKey: ["deals"], queryFn: () => api<Deals>("/deals"), staleTime: HOUR / 2, refetchInterval: ({ state }) => (state.data?.pending ? 800 : false) });
 export const useBlocks = (symbol: string) => useQuery({ queryKey: ["blocks", symbol], queryFn: () => alpacaQueue.add(() => api<Blocks>(`/blocks/${symbol}`), { cost: 16, priority: 2 }), staleTime: 5 * 60_000, retry: false });
 
-export const useEnergy = () => useQuery({ queryKey: ["energy"], queryFn: () => api<Energy>("/energy"), staleTime: HOUR });
-export const useHours = (id: string) => useQuery({ queryKey: ["hours", id], queryFn: () => api<Hours>(`/energy/${id}`), staleTime: HOUR / 2 });
 
 /** The whole market takes the server a few seconds, so it is asked at most every ten minutes. */
 export const useMovers = () => useQuery({ queryKey: ["movers"], queryFn: () => alpacaQueue.add(() => api<MoversAnswer>("/kansen"), { cost: 20, priority: 2 }), staleTime: 10 * 60_000, refetchInterval: 10 * 60_000, retry: false });
 
 export const useRate = (day: string | null = null) => useQuery({ queryKey: ["rate", day], queryFn: () => api<Rate>(`/rate${day ? `?date=${day}` : ""}`), staleTime: day ? Infinity : HOUR });
-export const useWorldNews = () => useQuery({ queryKey: ["world"], queryFn: () => api<WorldNews>("/world"), staleTime: 10 * 60_000, refetchInterval: 15 * 60_000, retry: false });
+export const useWorldNews = () => useQuery({ queryKey: ["world"], queryFn: () => api<WorldNews>("/world"), staleTime: 4 * 60_000, refetchInterval: 5 * 60_000, retry: false });
 
 /** A year of days for several shares. The server takes sixty at a time. */
 export const useDaily = (symbols: readonly string[]) => {

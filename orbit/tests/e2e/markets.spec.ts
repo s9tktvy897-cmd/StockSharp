@@ -51,19 +51,6 @@ test("macro: trade, debt, commodities, and a bond that is worked out", async ({ 
   await expect(bond.getByRole("status")).toBeVisible();
 });
 
-test("energy: a row fills the charts", async ({ page }) => {
-  await mockMarket(page);
-  await login(page, "/?s=NVDA");
-  await command(page, "STROOM");
-  const table = page.locator('[data-panel="energie-tabel"]');
-  await expect(table.locator("tbody tr")).toHaveCount(10);
-  await table.getByRole("button", { name: "Texas (ERCOT)" }).click();
-  await expect(page.locator('[data-panel="energie-jaren"] h2')).toHaveText("Texas (ERCOT)");
-  await page.locator('[data-panel="energie-jaren"]').getByRole("button", { name: "28 dagen" }).click();
-  await page.locator(".hour-grid i").nth(30).hover();
-  await expect(page.locator('[data-panel="energie-uren"]')).toContainText("jouw tijd");
-});
-
 test("shares that move: rises and falls together, and how it turned out", async ({ page }) => {
   await mockMarket(page);
   await login(page, "/?s=NVDA");
@@ -181,7 +168,7 @@ for (const size of Object.keys(SIZES) as Size[])
     const page = await open(browser, size);
     await mockMarket(page);
     await login(page, "/?s=NVDA");
-    for (const screen of ["NVDA RELATIES", "KANSEN", "MACRO", "ENERGIE", "FONDSEN", "OVERNAMES", "BEGRIPPEN"]) {
+    for (const screen of ["NVDA RELATIES", "KANSEN", "MACRO", "FONDSEN", "OVERNAMES", "BEGRIPPEN"]) {
       await command(page, screen);
       await expect(page.locator("main .panel:visible").first()).toBeVisible();
       await page.waitForTimeout(400);

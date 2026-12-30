@@ -51,6 +51,16 @@ test("world: a place in the list turns the globe and shows its news", async ({ p
   await page.getByRole("button", { name: "Europa" }).click();
   await expect(page.locator(".callout").first()).toContainText("Wereldbericht");
   await expect(page.locator(".exchange-list")).toContainText("Amsterdam");
+  // The part of the world, the country and a word all narrow the list.
+  await expect(page.locator(".world-news li")).toHaveCount(2);
+  await page.getByRole("button", { name: "Grootste eerst" }).click();
+  await expect(page.locator(".world-news li").first()).toContainText("3 sites");
+  await page.getByRole("button", { name: "Filters wissen" }).click();
+  await page.getByRole("combobox", { name: "Land" }).selectOption("India");
+  await expect(page.locator(".world-news li")).toHaveCount(1);
+  await page.getByRole("combobox", { name: "Land" }).selectOption("");
+  await page.getByRole("searchbox", { name: "Zoeken in wereldnieuws" }).fill("sydney");
+  await expect(page.locator(".world-news li")).toHaveCount(1);
 });
 
 test("world: without the news source the globe still works", async ({ page }) => {

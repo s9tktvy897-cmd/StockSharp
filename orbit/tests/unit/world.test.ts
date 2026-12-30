@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseRates } from "../../server/sources/ecb";
-import { mergeStories, parseGkg } from "../../server/sources/gdelt";
+import { headline, mergeStories, parseGkg, partOf } from "../../server/sources/gdelt";
 import { chooseCallouts } from "../../src/lib/callouts";
 import { EMPTY, addToTape, periods } from "../../src/lib/tape";
 import { shares } from "../../src/lib/portfolio";
@@ -28,28 +28,51 @@ const line = (title: string, { themes = "ECON_INFLATION,10;ECON_STOCKMARKET,20;E
 describe("GDELT", () => {
   it("takes the place that is named most", () => {
     expect(parseGkg(line("Rupee falls &amp; shares drop in Mumbai"))).toEqual([{
-      id: "https://news.test/a", kind: "beurs", title: "Rupee falls & shares drop in Mumbai", url: "https://news.test/a", source: "news.test",
-      time: Date.UTC(2026, 11, 30, 12), place: "Mumbai, India", lat: 18.975, lon: 72.8258, exact: true,
+      id: "https://news.test/a", kind: "rente", title: "Rupee falls & shares drop in Mumbai", url: "https://news.test/a", source: "news.test",
+      time: Date.UTC(2026, 11, 30, 12), place: "Mumbai, India", lat: 18.975, lon: 72.8258, exact: true, country: "India", part: "Azië", sites: 1,
     }]);
   });
   it("leaves out other subjects, advertisements, places without a position and links that are not https", () => {
     const title = "Rupee falls and shares drop in Mumbai";
-    expect(parseGkg([line(title, { themes: "ECON_STOCKMARKET,2" }), line("Shareholder Alert: contact this law firm"), line(title, { places: "1#India#IN#IN###" }), line(title, { url: "http://news.test" }), ""].join("\n"))).toEqual([]);
+    expect(parseGkg([line(title, { themes: "SPORT,2" }), line("A quiet walk along the river in Mumbai"), line("Shareholder Alert: contact this law firm"), line(title, { url: "http://news.test" }), ""].join("\n"))).toEqual([]);
   });
   it("knows war from ordinary crime and from the Salvation Army", () => {
-    const kind = (themes: string) => parseGkg(line("A headline of more than twenty letters", { themes }))[0]?.kind;
-    expect(kind("ARMEDCONFLICT,1;MILITARY,2;MILITARY,9;CEASEFIRE,3;CEASEFIRE,4")).toBe("conflict");
-    expect(kind("ARMEDCONFLICT,1;ARMEDCONFLICT,2;ARMEDCONFLICT,3;ARMEDCONFLICT,4;KILL,5")).toBeUndefined();
-    expect(kind("MILITARY,1;MILITARY,2;MILITARY,3;MILITARY,4;MILITARY,5")).toBeUndefined();
-    expect(kind("ECON_OILPRICE,1;ENV_OIL,2;ECON_OILPRICE,3;ECON_OILPRICE,4;ECON_STOCKMARKET,5")).toBe("energie");
+    const kind = (title: string, themes: string) => parseGkg(line(title, { themes }))[0]?.kind;
+    expect(kind("Troops cross the border at night", "ARMEDCONFLICT,1;MILITARY,2;MILITARY,9;CEASEFIRE,3")).toBe("conflict");
+    expect(kind("Drone strike hits a warehouse", "ARMEDCONFLICT,1;ARMEDCONFLICT,2;KILL,5")).toBeUndefined();
+    expect(kind("Army of helpers fills the stockings", "MILITARY,1;MILITARY,2;MILITARY,3;MILITARY,4")).toBeUndefined();
+  });
+  it("reads the subject from the headline", () => {
+    const kind = (title: string) => parseGkg(line(title))[0]?.kind;
+    expect(["Fed minutes point to more rate hikes", "Oil prices drop as inventories rise", "New tariffs on steel from Monday", "Wall Street closes lower again", "Chipmaker agrees to a takeover", "Unemployment falls to a record low"].map(kind)).toEqual(["rente", "energie", "handel", "beurs", "bedrijven", "economie"]);
+  });
+  it("keeps a report on money without a place, for the list only", () => {
+    expect(parseGkg(line("Fed minutes point to more rate hikes", { places: "" }))[0]).toMatchObject({ place: null, part: null, country: null });
+    expect(parseGkg(line("Troops cross the border at night", { places: "", themes: "ARMEDCONFLICT,1;MILITARY,2;MILITARY,9;CEASEFIRE,3" }))).toEqual([]);
+  });
+  it("takes the name of the site off a headline, and leaves the headline whole", () => {
+    expect(headline("Oil prices drop as inventories rise | News | Daily Post", "dailypost.test")).toBe("Oil prices drop as inventories rise");
+    expect(headline("Oil prices drop as inventories rise - Daily Post", "dailypost.test")).toBe("Oil prices drop as inventories rise");
+    expect(headline("Oil prices drop on Monday - what comes next", "dailypost.test")).toBe("Oil prices drop on Monday - what comes next");
+  });
+  it("leaves out town news from America, but not from its capital or another country", () => {
+    const at = (name: string, code: string) => parseGkg(line("Unemployment falls to a record low", { places: `3#${name}#${code}#${code}##39#-86#1#5` })).length;
+    expect([at("Kokomo, Indiana, United States", "US"), at("Washington, District of Columbia, United States", "US"), at("Mumbai, Maharashtra, India", "IN")]).toEqual([0, 1, 1]);
+  });
+  it("divides the world", () => {
+    const at: [number, number][] = [[40.7, -74], [51.5, 0], [52.4, 4.9], [35.7, 51.4], [32.1, 34.8], [30, 31.2], [9, 38.7], [-26, 28], [19, 73], [35.7, 139.7], [-6.2, 106.8], [-33.9, 151.2], [55.7, 37.6]];
+    expect(at.map(([lat, lon]) => partOf(lat, lon))).toEqual(["Amerika", "Europa", "Europa", "Midden-Oosten", "Midden-Oosten", "Afrika", "Afrika", "Afrika", "Azië", "Azië", "Azië", "Oceanië", "Europa"]);
   });
   it("does not believe a time in the future", () => {
     expect(parseGkg(line("Rupee falls and shares drop in Mumbai", { at: "20261231120000" }))[0]!.time).toBe(Date.UTC(2026, 11, 30, 14));
   });
   it("shows a headline once and drops old news", () => {
-    const s = (id: string, title: string, time: number): WorldStory => ({ id, kind: "beurs", title, time, url: id, source: id, place: id, lat: 0, lon: 0, exact: true });
+    const s = (id: string, title: string, time: number): WorldStory => ({ id, kind: "beurs", title, time, url: id, source: id, place: id, lat: 0, lon: 0, exact: true, country: id, part: "Afrika", sites: 1 });
     const now = 1e12;
-    expect(mergeStories([s("a", "Same title", now - 5), s("b", "Same title!", now - 2), s("c", "Old", now - 13 * 3_600_000)], now).map((x) => x.id)).toEqual(["b"]);
+    expect(mergeStories([s("a", "Same title", now - 5), s("b", "Same title!", now - 2), s("c", "Old", now - 25 * 3_600_000)], now)).toMatchObject([{ id: "a", sites: 2 }]);
+    // Twice from one site is one site, and a known paper is shown first.
+    const [one] = mergeStories([s("x.test", "Big news", now - 9), { ...s("x2", "Big news", now - 8), source: "x.test" }, s("reuters.com", "Big news", now - 1)], now);
+    expect(one).toMatchObject({ source: "reuters.com", sites: 2, time: now - 9 });
   });
 });
 
