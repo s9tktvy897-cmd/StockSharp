@@ -19,6 +19,7 @@ nergens orders plaatsen en geeft geen koop- of verkoopadvies.
 | 10. Extra onderzoek | Opties, schuld, jaarverslagen, leenbaarheid, bijgestelde verwachtingen en geld in het systeem. SEC en FRED getest met echte cijfers. De opties en leenbaarheid van Alpaca nog niet |
 | 11. Opbouw en wereldbol | Klaar. Marktmonitor boven de grafiek, gegevens rechts, tabblad Live, aardbol met satellietbeelden en nieuws in kleur |
 | 12. Functies van een Bloomberg-terminal | Macro, Fondsen, Overnames, Begrippen, tabblad Relaties, en grote blokken in het tabblad Live |
+| 13. Satelliet en Energie | Hitte en nachtlichten van NASA, vliegpassagiers van de TSA en stroomverbruik van de EIA. Cijferdatums komen nu uit het bericht van het bedrijf zelf |
 
 Een scherm zonder aangesloten bron zegt dat ook. Er staan nergens verzonnen koersen of berichten.
 
@@ -48,6 +49,7 @@ Typ ze in de zoekbalk. Met "bij een aandeel" zet je het symbool ervoor, zoals `N
 | `HFS` | Fondsen |
 | `MARB` | Overnames |
 | `ECTR`, `CCRV`, `YAS`, `DEBT` | Macro |
+| `SATELLIET`, `ENERGIE` | Eigen woorden van ORBIT, dus geen codes van Bloomberg |
 | `AGENDA`, `SRCH`, `PORT`, `BMAP` | Agenda (bij Bloomberg `ECO`), Screener, Portefeuille, Wereld |
 
 `ECO`, `IP`, `SI`, `FA` en `OWN` zijn ook symbolen van echte bedrijven. Los getypt openen ze dus dat bedrijf.
@@ -165,6 +167,13 @@ het apparaat dat als laatste opslaat.
   dus die ontbreekt. Meldingen op papier zijn niet te lezen.
 - Bezoeken aan Wikipedia: tijdens het bouwen weigerde Wikipedia de verzoeken, omdat er te veel van hetzelfde adres kwamen.
   Of het op Netlify werkt, blijkt daar pas. Zo niet, dan staat de reden in het tabblad Waarom.
+- **Satelliet:** hitte van de laatste 24 uur (NASA FIRMS), geteld binnen het kader op de kaart. Onzekere metingen tellen
+  niet mee. NASA geeft gratis geen oude dagen, dus ORBIT schrijft de aantallen zelf elke dag op en weet na een week wat
+  normaal is. Wolken verlagen het aantal. De foto's lopen één tot drie dagen achter.
+- **Energie:** vergelijkt met dezelfde weekdagen een jaar eerder (52 weken). De TSA werkt de passagiers op werkdagen bij.
+  De EIA is de energiedienst van de Amerikaanse overheid en loopt ongeveer een dag achter.
+- **Cijferdatums:** staat de datum in een bericht van het bedrijf, dan zie je "Bevestigd" of "Volgens" met de bron. Anders
+  staat er "Geschat", want de kalender van Finnhub gokt soms. Het nieuws toont eerst alleen de laatste dagen.
 - Nieuws op de wereldbol komt van GDELT. Een computer kiest daar het onderwerp, de kleur en de plaats, dus dat gaat soms mis.
 - De beelden van de aarde zijn van NASA (Blue Marble en Black Marble, vrij van rechten), uit het pakket three-globe (MIT). De
   lichtgrens is die van dit moment. Wolken staan er niet op, want daar is geen actuele bron voor. Zonder WebGL komt er een gewone kaart.

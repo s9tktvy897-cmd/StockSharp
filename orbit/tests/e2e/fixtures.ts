@@ -1,4 +1,8 @@
 import type { Page, WebSocketRoute } from "@playwright/test";
+import { GRIDS, HEAT_REGIONS } from "../../shared/signals";
+
+/** One dark pixel, in the place of the satellite pictures. */
+const PIXEL = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYGAAAAAEAAH2FzhVAAAAAElFTkSuQmCC", "base64");
 
 /**
  * Made-up prices, for these tests only. They replace the answers of our own server inside the test browser
@@ -95,6 +99,12 @@ export async function mockMarket(page: Page): Promise<Market> {
     return r.fulfill({ json: asked++ === 0 ? { deals: deals.slice(0, 1), pending: 3, since: iso(180), fetchedAt: NOW } : { deals, pending: 0, since: iso(180), fetchedAt: NOW } });
   });
   const traded = (country: string, imports: number, exports: number) => ({ country, imports, exports, balanceBefore: imports - exports + 5 });
+  await page.route("https://gibs.earthdata.nasa.gov/**", (r) => r.fulfill({ contentType: "image/png", body: PIXEL }));
+  await page.route("**/api/company/*/next", (r) => r.fulfill({ json: { next: r.request().url().includes("/NVDA/") ? { symbol: "NVDA", date: "2027-01-15", hour: "na", epsEstimate: 2, revenueEstimate: 1e9, quarter: 4, year: 2026, guessed: "2027-01-14", basis: { kind: "bedrijf", source: "GlobeNewswire", url: "https://example.com/", time: NOW - 86_400_000 } } : null } }));
+  await page.route("**/api/heat", (r) => r.fulfill({ json: { total: 5000, until: NOW - 7_200_000, satellites: ["NOAA-20", "NOAA-21"], problems: [], fetchedAt: NOW, points: Array.from({ length: 400 }, (_, i) => [24 + (i % 20) * 0.3, 48 + (i % 25) * 0.33, 1 + (i % 90)]), regions: HEAT_REGIONS.map((r, i) => ({ id: r.id, count: 1700 - i * 100, power: 9000 - i * 500, top: [[25.25, 51.53, 42], [-25.25, -51.53, 40]], normal: i === 0 ? 1000 : null, days: i === 0 ? 9 : 2 })) } }));
+  const wave = (scale: number) => Array.from({ length: 1460 }, (_, i) => Math.round(scale * (1 + i / 14_600 + Math.sin(i / 58) / 6)));
+  await page.route("**/api/energy", (r) => r.fulfill({ json: { start: iso(1460), series: [...GRIDS.map((g, i) => ({ id: g.id, values: wave(1.1e7 / (i + 1)) })), { id: "TSA", values: wave(2.4e6) }], problems: [], fetchedAt: NOW } }));
+  await page.route("**/api/energy/*", (r) => r.fulfill({ json: { id: "US48", fetchedAt: NOW, hours: Array.from({ length: 336 }, (_, i) => ({ time: Math.floor(NOW / 3_600_000 - 336 + i) * 3_600_000, value: 450_000 + Math.round(Math.sin(i / 3.8) * 60_000) })) } }));
   await page.route("**/api/economy", (r) => r.fulfill({ json: {
     trade: { until: "2026-11-01", world: traded("Wereld", 3700, 2400), rows: [traded("Mexico", 635, 389), traded("Europese Unie", 569, 455), traded("Verenigd Koninkrijk", 66, 112)] },
     debt: { date: "2026-07-01", total: 40000, holders: [{ name: "Amerikaanse beleggers, banken en fondsen", value: 18000, before: 16000 }, { name: "Buitenland", value: 9300, before: 9100 }] },

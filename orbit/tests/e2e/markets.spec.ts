@@ -51,6 +51,62 @@ test("macro: trade, debt, commodities, and a bond that is worked out", async ({ 
   await expect(bond.getByRole("status")).toBeVisible();
 });
 
+test("satellite: choose an area, see how hot it is, and change the picture", async ({ page }) => {
+  await mockMarket(page);
+  const asked: string[] = [];
+  page.on("request", (r) => { if (r.url().includes("gibs.earthdata")) asked.push(r.url()); });
+  await login(page, "/?s=NVDA");
+  await command(page, "SATELLIET");
+  const list = page.getByRole("region", { name: "Gebieden" });
+  await expect(list.locator("li")).toHaveCount(17);
+  await list.getByRole("button", { name: /Perzische Golf/ }).click();
+  const detail = page.getByRole("region", { name: "Perzische Golf" });
+  await expect(detail).toContainText("+70%");
+  await expect(detail).toContainText("25°15'N 51°32'O");
+  await expect.poll(() => asked.some((u) => u.includes("/2027-01-09/"))).toBe(true);
+  await page.getByRole("button", { name: "Satelliet", exact: true }).last().click();
+  await expect.poll(() => asked.some((u) => u.includes("TrueColor/default/2027-01-11/"))).toBe(true);
+  await list.getByRole("button", { name: /Irak/ }).click();
+  await expect(page.getByRole("region", { name: "Irak" })).toContainText("2 dagen");
+  await page.getByRole("button", { name: "BNO" }).click();
+  await expect(page).toHaveURL(/s=BNO/);
+});
+
+test("satellite: on a phone the figures of an area are under the map", async ({ browser }) => {
+  const page = await open(browser, "telefoon");
+  await mockMarket(page);
+  await login(page, "/satelliet");
+  await page.getByRole("button", { name: /Nigerdelta/ }).click();
+  await expect(page.getByRole("region", { name: "Nigerdelta" }).getByRole("heading", { level: 2 })).toBeInViewport();
+  await page.waitForTimeout(800);
+  await shoot(page, "telefoon-gebied");
+  await page.close();
+});
+
+test("energy: a row fills the charts, and without electricity the passengers stay", async ({ page }) => {
+  await mockMarket(page);
+  await login(page, "/?s=NVDA");
+  await command(page, "STROOM");
+  const table = page.locator('[data-panel="energie-tabel"]');
+  await expect(table.locator("tbody tr")).toHaveCount(11);
+  await table.getByRole("button", { name: "Texas (ERCOT)" }).click();
+  await expect(page.locator('[data-panel="energie-jaren"] h2')).toHaveText("Texas (ERCOT)");
+  await page.locator('[data-panel="energie-jaren"]').getByRole("button", { name: "28 dagen" }).click();
+  await page.locator(".hour-grid i").nth(30).hover();
+  await expect(page.locator('[data-panel="energie-uren"]')).toContainText("jouw tijd");
+  await expect(page.locator('[data-panel="energie-vliegen"]')).toContainText("11 jan 2027");
+});
+
+test("energy: without electricity the passengers stay, with the reason", async ({ page }) => {
+  await mockMarket(page);
+  await page.route("**/api/energy", (r) => r.fulfill({ json: { start: "2025-01-01", series: [{ id: "TSA", values: Array.from({ length: 700 }, () => 2_000_000) }], problems: ["De EIA laat onze server er nu niet in."], fetchedAt: Date.now() } }));
+  await login(page, "/energie");
+  const table = page.locator('[data-panel="energie-tabel"]');
+  await expect(table).toContainText("laat onze server er nu niet in");
+  await expect(table.locator("tbody tr")).toHaveCount(1);
+  await expect(page.locator('[data-panel="energie-uren"]')).toHaveCount(0);
+});
+
 test("relations: the map leads from one company to the next", async ({ page }) => {
   await mockMarket(page);
   await login(page, "/?s=NVDA");
@@ -101,9 +157,9 @@ for (const size of Object.keys(SIZES) as Size[])
     const page = await open(browser, size);
     await mockMarket(page);
     await login(page, "/?s=NVDA");
-    for (const screen of ["NVDA RELATIES", "MACRO", "FONDSEN", "OVERNAMES", "BEGRIPPEN"]) {
+    for (const screen of ["NVDA RELATIES", "MACRO", "SATELLIET", "ENERGIE", "FONDSEN", "OVERNAMES", "BEGRIPPEN"]) {
       await command(page, screen);
-      await expect(page.locator("main .panel:visible").first()).toBeVisible();
+      await expect(page.locator("main :is(.panel, .satellite):visible").first()).toBeVisible();
       await page.waitForTimeout(400);
       await expectFits(page);
       await shoot(page, `${size}-${screen}`);

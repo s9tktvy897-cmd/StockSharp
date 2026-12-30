@@ -64,6 +64,12 @@ export const GLOSSARY: readonly TermGroup[] = [
     { name: "Marktbreedte", text: "Hoeveel aandelen stijgen en dalen. Stijgt de index terwijl de meeste aandelen dalen, dan dragen enkele grote namen de markt.", source: ALP, at: { screen: "radar" } },
     { name: "Sectorrotatie", text: "Welke sectoren het beter of slechter doen dan de hele markt.", formula: "rendement van de sector − rendement van SPY", source: ALP, at: { screen: "radar" } },
   ] },
+  { title: "Buiten de beurs", terms: [
+    { name: "Warmtekracht", text: "Hoeveel hitte een satelliet op een plek ziet, in megawatt. Affakkelen bij olievelden en branden vallen op.", source: "NASA FIRMS", at: { screen: "satelliet" } },
+    { name: "Nachtlichten", text: "Hoeveel licht een land 's nachts geeft. Meer licht wijst vaak op meer bedrijvigheid, minder op stroomuitval of oorlog.", source: "NASA GIBS", at: { screen: "satelliet" } },
+    { name: "Stroomverbruik", text: "Hoeveel stroom de VS gebruikt. Groeit het, dan draaien fabrieken en datacenters harder, of het is erg koud of warm.", source: "EIA", at: { screen: "energie" } },
+    { name: "Vliegpassagiers", text: "Hoeveel mensen op Amerikaanse vliegvelden door de controle gaan. Een snelle maat voor reizen en uitgeven.", source: "TSA", at: { screen: "energie" } },
+  ] },
   { title: "Gebeurtenissen", terms: [
     { name: "Ruimte bij een overname", text: "Het verschil tussen het bod en de koers. Hoe groter, hoe minder zeker beleggers zijn dat de overname doorgaat, of hoe langer het nog duurt.", formula: "bod ÷ koers − 1", source: SEC, at: { screen: "overnames" } },
     { name: "8-K", text: "De melding die een bedrijf binnen vier werkdagen moet doen bij belangrijk nieuws, zoals cijfers of een nieuwe topman.", source: SEC, at: { tab: "waarom" } },

@@ -2,7 +2,7 @@ import { parseNumber } from "./format";
 
 export type Screen =
   | "terminal" | "grafieken" | "heatmap" | "sectoren" | "nieuws" | "wereld"
-  | "agenda" | "screener" | "radar" | "macro" | "fondsen" | "overnames" | "portefeuille" | "alerts" | "begrippen" | "instellingen";
+  | "agenda" | "screener" | "radar" | "macro" | "satelliet" | "energie" | "fondsen" | "overnames" | "portefeuille" | "alerts" | "begrippen" | "instellingen";
 export type Tab = "overzicht" | "live" | "nieuws" | "cijfers" | "analisten" | "insiders" | "opties" | "short" | "schuld" | "jaarverslag" | "relaties" | "notities" | "waarom";
 export const TIMEFRAMES = ["1m", "5m", "15m", "30m", "1u", "4u", "1D", "1W", "1M"] as const;
 export type Timeframe = (typeof TIMEFRAMES)[number];
@@ -24,7 +24,7 @@ export const SCREEN_WORDS: Record<string, Screen> = {
   TERMINAL: "terminal", GRAFIEK: "grafieken", HEAT: "heatmap", SECTOR: "sectoren", NIEUWS: "nieuws",
   WERELD: "wereld", AGENDA: "agenda", SCREEN: "screener", RADAR: "radar", PORT: "portefeuille",
   ALERTS: "alerts", INSTEL: "instellingen",
-  MACRO: "macro", FONDSEN: "fondsen", OVERNAMES: "overnames", BEGRIPPEN: "begrippen",
+  MACRO: "macro", SATELLIET: "satelliet", HITTE: "satelliet", ENERGIE: "energie", STROOM: "energie", REIZIGERS: "energie", FONDSEN: "fondsen", OVERNAMES: "overnames", BEGRIPPEN: "begrippen",
   // The codes of a Bloomberg terminal, as far as they are not the ticker of a listed company (ECO, IP, SI, FA and OWN are).
   HFS: "fondsen", MARB: "overnames", ECTR: "macro", CCRV: "macro", DEBT: "macro", YAS: "macro", FLDS: "begrippen", BMAP: "wereld", SRCH: "screener",
   // The names on the tabs work too. They are too long to be tickers.
@@ -57,7 +57,7 @@ export const HELP: readonly { input: string; result: string }[] = [
   { input: "ALERT NVDA > 150", result: "Prijsalert boven (>) of onder (<) een niveau" },
   { input: "ALERT NVDA 5%", result: "Alert bij een dagbeweging groter dan 5%" },
   { input: "RADAR", result: "Opent de radar" },
-  { input: "MACRO, FONDSEN, OVERNAMES, BEGRIPPEN", result: "Opent dat scherm" },
+  { input: "MACRO, SATELLIET, ENERGIE, FONDSEN, OVERNAMES, BEGRIPPEN", result: "Opent dat scherm" },
   { input: "NVDA FA, OWN, SI, RMAP, MBTR", result: "Codes van Bloomberg werken ook, met een aandeel ervoor" },
   { input: "HFS, MARB, YAS, DEBT, ECTR, CCRV, FLDS", result: "Codes van Bloomberg die een scherm openen" },
   { input: "HEAT, SECTOR, NIEUWS, WERELD, AGENDA, SCREEN, PORT", result: "Opent dat scherm" },

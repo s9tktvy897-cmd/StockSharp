@@ -28,7 +28,10 @@ test("figures: years only, and the agenda marks my own shares", async ({ page })
   await expect(page.locator(".detail")).toContainText("Omzet in USD, in miljard");
   await command(page, "AGENDA");
   await expect(page.locator(".countdown")).toContainText("NVDA");
+  // The calendar guessed the 14th; the company itself said the 15th.
+  await expect(page.locator(".countdown")).toContainText("vrijdag 15 januari, na sluiting");
   await expect(page.locator(".agenda [data-mine]")).toHaveCount(1);
+  await expect(page.locator(".agenda [data-mine]")).toContainText("Bevestigd");
   await page.getByRole("button", { name: /Alleen mijn aandelen/ }).click();
   await expect(page.locator(".agenda tbody tr")).toHaveCount(1);
 });

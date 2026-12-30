@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import type { NewsKind, WorldStory } from "../../shared/world";
-import { useEarnings, useWorldNews } from "../api/company";
+import { useAgenda, useWorldNews } from "../api/company";
 import { useNow } from "../components/Clocks";
 import { External } from "../components/External";
 import { Globe, KINDS, type Region, type Spot } from "../components/Globe";
@@ -42,14 +42,14 @@ function Exchanges() {
 const day = new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "short", timeZone: "UTC" });
 /** Quarterly figures that come next: my own shares first, otherwise the largest companies. */
 function Upcoming() {
-  const query = useEarnings();
   const now = useNow();
   const { watchlists, portfolio } = useUser((s) => s.data);
   const mine = useMemo(() => new Set([...Object.values(watchlists).flatMap((l) => l.symbols), ...Object.values(portfolio).map((t) => t.symbol)]), [watchlists, portfolio]);
+  const { calendar: query, dates } = useAgenda(mine);
   return (
     <Await query={query} title="De agenda kan niet laden">
       {(data) => {
-        const coming = data.dates.filter((d) => d.date >= wallClock(now, NEW_YORK.zone).day);
+        const coming = dates.filter((d) => d.date >= wallClock(now, NEW_YORK.zone).day);
         const own = coming.filter((d) => mine.has(d.symbol));
         const list = own.length > 0 ? own.slice(0, 14) : [...coming].sort((a, b) => (b.revenueEstimate ?? 0) - (a.revenueEstimate ?? 0)).slice(0, 14).sort((a, b) => a.date.localeCompare(b.date));
         return (
@@ -60,7 +60,7 @@ function Upcoming() {
                 return (
                   <li key={d.symbol + d.date}>
                     <button className="link" type="button" onClick={() => useView.getState().select(d.symbol, { screen: "terminal", tab: "analisten" })}>{d.symbol}</button>
-                    <span>{day.format(Date.parse(d.date))}{d.hour === "voor" ? ", voor opening" : d.hour === "na" ? ", na sluiting" : ""}</span>
+                    <span>{day.format(Date.parse(d.date))}{d.hour === "voor" ? ", voor opening" : d.hour === "na" ? ", na sluiting" : ""}{d.basis ? "" : ", geschat"}</span>
                     <b>{left > 0 ? `over ${duration(left)}` : "vandaag"}</b>
                   </li>
                 );
