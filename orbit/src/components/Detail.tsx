@@ -8,12 +8,14 @@ import { useView } from "../state/view";
 import { StatusBadge } from "./StatusBadge";
 import { useFeed } from "../state/feed";
 import { AnalystTab, Figures, Overview, StockNews } from "./tabs";
+import { LiveTab } from "./LiveTab";
 import { WhyTab } from "./WhyTab";
 import { DebtTab, OptionsTab, ReportTab } from "./research";
 import { InsiderTab, ShortTab } from "./ownership";
 
 export const TABS: readonly { id: Tab; label: string }[] = [
   { id: "overzicht", label: "Overzicht" },
+  { id: "live", label: "Live" },
   { id: "nieuws", label: "Nieuws" },
   { id: "cijfers", label: "Cijfers" },
   { id: "analisten", label: "Analisten" },
@@ -62,6 +64,9 @@ export function QuoteHead({ symbol }: { symbol: string }) {
           <span className="quote-change" data-dir={direction(change)}>{signed(change)} ({pct(changePctOf(quote))})</span>
           <StatusBadge symbol={symbol} quote={quote} />
           <span className="quote-time">{time(quote.time, true)}</span>
+          <span className="quote-day">
+            <span>Open <b>{price(quote.open)}</b></span><span>Hoog <b>{price(quote.high)}</b></span><span>Laag <b>{price(quote.low)}</b></span><span>Vorig slot <b>{price(quote.previousClose)}</b></span>
+          </span>
         </>
       ) : (
         <>
@@ -73,7 +78,7 @@ export function QuoteHead({ symbol }: { symbol: string }) {
   );
 }
 
-const TAB_VIEWS: Record<Tab, ComponentType<{ symbol: string }>> = { overzicht: Overview, nieuws: StockNews, cijfers: Figures, analisten: AnalystTab, insiders: InsiderTab, opties: OptionsTab, short: ShortTab, schuld: DebtTab, jaarverslag: ReportTab, waarom: WhyTab, notities: Notes };
+const TAB_VIEWS: Record<Tab, ComponentType<{ symbol: string }>> = { overzicht: Overview, live: LiveTab, nieuws: StockNews, cijfers: Figures, analisten: AnalystTab, insiders: InsiderTab, opties: OptionsTab, short: ShortTab, schuld: DebtTab, jaarverslag: ReportTab, waarom: WhyTab, notities: Notes };
 function TabView({ tab, symbol }: { tab: Tab; symbol: string }) {
   const View = TAB_VIEWS[tab];
   return <View symbol={symbol} />;

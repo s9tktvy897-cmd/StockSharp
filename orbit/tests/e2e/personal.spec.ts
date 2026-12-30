@@ -34,15 +34,22 @@ test("world: a place in the list turns the globe and shows its news", async ({ p
   await login(page, "/wereld");
   await expect(page.locator(".world-news li")).toHaveCount(4);
   await page.getByRole("button", { name: "Stilzetten" }).click();
-  await page.getByRole("button", { name: "Sydney, Australia" }).click();
+  await page.getByRole("button", { name: "Sydney, Australia", exact: true }).click();
   await expect(page.locator(".world-news li")).toHaveCount(1);
   // The chosen place turns to the middle, so a click just there finds it again.
   await page.waitForTimeout(1200);
   await page.getByRole("button", { name: "Alles tonen" }).click();
-  const globe = (await page.locator(".globe canvas").boundingBox())!;
+  const globe = (await page.getByRole("img", { name: "Wereldbol" }).boundingBox())!;
   await page.mouse.click(globe.x + globe.width / 2, globe.y + globe.height / 2);
   await expect(page.locator(".spot")).toContainText("Sydney");
-  await page.getByRole("button", { name: "Beurzen" }).click();
+  // A colour in the legend leaves only that subject.
+  await page.getByRole("button", { name: /^Conflict/ }).click();
+  await expect(page.locator(".world-news li")).toHaveCount(0);
+  await page.getByRole("button", { name: /^Handel/ }).click();
+  await expect(page.locator(".world-news li")).toHaveCount(1);
+  await page.getByRole("button", { name: /^Handel/ }).click();
+  await page.getByRole("button", { name: "Europa" }).click();
+  await expect(page.locator(".callout").first()).toContainText("Wereldbericht");
   await expect(page.locator(".exchange-list")).toContainText("Amsterdam");
 });
 
@@ -51,7 +58,7 @@ test("world: without the news source the globe still works", async ({ page }) =>
   await page.route("**/api/world", (r) => r.fulfill({ status: 503, json: { error: "SOURCE_DOWN", message: "GDELT is nu niet bereikbaar." } }));
   await login(page, "/wereld");
   await expect(page.getByText("De rest van de app werkt gewoon")).toBeVisible();
-  await expect(page.locator(".globe canvas")).toBeVisible();
+  await expect(page.getByRole("img", { name: "Wereldbol" })).toBeVisible();
 });
 
 for (const size of Object.keys(SIZES) as Size[])

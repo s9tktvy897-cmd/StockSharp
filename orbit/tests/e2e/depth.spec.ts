@@ -88,7 +88,7 @@ for (const size of Object.keys(SIZES) as Size[])
     const page = await open(browser, size);
     await mockMarket(page);
     await login(page, "/?s=NVDA");
-    for (const screen of ["NVDA OVERZICHT", "NVDA INSIDER", "NVDA OPTIES", "NVDA SHORT", "NVDA SCHULD", "NVDA JAARVERSLAG", "NVDA RATINGS", "NVDA WAAROM", "RADAR"]) {
+    for (const screen of ["NVDA OVERZICHT", "NVDA LIVE", "NVDA INSIDER", "NVDA OPTIES", "NVDA SHORT", "NVDA SCHULD", "NVDA JAARVERSLAG", "NVDA RATINGS", "NVDA WAAROM", "RADAR"]) {
       await command(page, screen);
       await expect(page.locator("main .panel:visible").first()).toBeVisible();
       await page.waitForTimeout(400);

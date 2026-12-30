@@ -13,16 +13,17 @@ import { useUser } from "../state/user";
 import { useView } from "../state/view";
 
 type PanelId = "watch" | "chart" | "detail";
-type Layout = { order: PanelId[]; left: number; right: number };
-const DEFAULT: Layout = { order: ["watch", "chart", "detail"], left: 380, right: 360 };
+/** The order is: top left, below it, right. Sizes are percentages, so they suit every screen. */
+type Layout = { order: PanelId[]; top: number; side: number };
+const DEFAULT: Layout = { order: ["watch", "chart", "detail"], top: 35, side: 44 };
 
 function readLayout(value: unknown): Layout {
   const v = value as Partial<Layout> | undefined;
   const complete = Array.isArray(v?.order) && DEFAULT.order.every((id) => v.order!.includes(id)) && v.order.length === 3;
   return {
     order: complete ? v!.order! : DEFAULT.order,
-    left: typeof v?.left === "number" ? v.left : DEFAULT.left,
-    right: typeof v?.right === "number" ? v.right : DEFAULT.right,
+    top: typeof v?.top === "number" ? v.top : DEFAULT.top,
+    side: typeof v?.side === "number" ? v.side : DEFAULT.side,
   };
 }
 
@@ -65,7 +66,7 @@ export function Terminal() {
     change({ order: layout.order.map((id) => (id === a ? b : id === b ? a : id)) as PanelId[] });
 
   const panels: Record<PanelId, ReactNode> = {
-    watch: <Panel key="watch" id="watch" title="Watchlist" onSwap={swap}><Watchlist /></Panel>,
+    watch: <Panel key="watch" id="watch" title="Marktmonitor" onSwap={swap}><Watchlist /></Panel>,
     chart: (
       <Panel key="chart" id="chart" title={`Grafiek ${symbol}`} onSwap={swap}>
         <Swipe><QuoteHead symbol={symbol} /></Swipe>
@@ -79,12 +80,12 @@ export function Terminal() {
     <div
       className="terminal"
       data-mobile={mobileView}
-      style={{ gridTemplateColumns: `${layout.left}px 8px minmax(0, 1fr) 8px ${layout.right}px` }}
+      style={{ gridTemplateColumns: `minmax(0, 1fr) 6px ${layout.side}%`, gridTemplateRows: `${layout.top}% 6px minmax(0, 1fr)` }}
     >
       {panels[layout.order[0]!]}
-      <Splitter label="Breedte linkerkolom" value={layout.left} min={260} max={760} direction={1} onChange={(left) => change({ left })} />
+      <Splitter label="Hoogte van het bovenste paneel" value={layout.top} min={20} max={70} direction={1} flat onChange={(top) => change({ top })} />
       {panels[layout.order[1]!]}
-      <Splitter label="Breedte rechterkolom" value={layout.right} min={280} max={640} direction={-1} onChange={(right) => change({ right })} />
+      <Splitter label="Breedte van het rechterpaneel" value={layout.side} min={25} max={65} direction={-1} onChange={(side) => change({ side })} />
       {panels[layout.order[2]!]}
     </div>
   );

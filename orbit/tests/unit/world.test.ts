@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { parseRates } from "../../server/sources/ecb";
 import { mergeStories, parseGkg } from "../../server/sources/gdelt";
+import { chooseCallouts } from "../../src/lib/callouts";
+import { EMPTY, addToTape, periods } from "../../src/lib/tape";
 import { shares } from "../../src/lib/portfolio";
 import type { WorldStory } from "../../shared/world";
 
@@ -26,7 +28,7 @@ const line = (title: string, { themes = "ECON_INFLATION,10;ECON_STOCKMARKET,20;E
 describe("GDELT", () => {
   it("takes the place that is named most", () => {
     expect(parseGkg(line("Rupee falls &amp; shares drop in Mumbai"))).toEqual([{
-      id: "https://news.test/a", title: "Rupee falls & shares drop in Mumbai", url: "https://news.test/a", source: "news.test",
+      id: "https://news.test/a", kind: "beurs", title: "Rupee falls & shares drop in Mumbai", url: "https://news.test/a", source: "news.test",
       time: Date.UTC(2026, 11, 30, 12), place: "Mumbai, India", lat: 18.975, lon: 72.8258, exact: true,
     }]);
   });
@@ -34,12 +36,49 @@ describe("GDELT", () => {
     const title = "Rupee falls and shares drop in Mumbai";
     expect(parseGkg([line(title, { themes: "ECON_STOCKMARKET,2" }), line("Shareholder Alert: contact this law firm"), line(title, { places: "1#India#IN#IN###" }), line(title, { url: "http://news.test" }), ""].join("\n"))).toEqual([]);
   });
+  it("knows war from ordinary crime and from the Salvation Army", () => {
+    const kind = (themes: string) => parseGkg(line("A headline of more than twenty letters", { themes }))[0]?.kind;
+    expect(kind("ARMEDCONFLICT,1;MILITARY,2;MILITARY,9;CEASEFIRE,3;CEASEFIRE,4")).toBe("conflict");
+    expect(kind("ARMEDCONFLICT,1;ARMEDCONFLICT,2;ARMEDCONFLICT,3;ARMEDCONFLICT,4;KILL,5")).toBeUndefined();
+    expect(kind("MILITARY,1;MILITARY,2;MILITARY,3;MILITARY,4;MILITARY,5")).toBeUndefined();
+    expect(kind("ECON_OILPRICE,1;ENV_OIL,2;ECON_OILPRICE,3;ECON_OILPRICE,4;ECON_STOCKMARKET,5")).toBe("energie");
+  });
   it("does not believe a time in the future", () => {
     expect(parseGkg(line("Rupee falls and shares drop in Mumbai", { at: "20261231120000" }))[0]!.time).toBe(Date.UTC(2026, 11, 30, 14));
   });
   it("shows a headline once and drops old news", () => {
-    const s = (id: string, title: string, time: number): WorldStory => ({ id, title, time, url: id, source: id, place: id, lat: 0, lon: 0, exact: true });
+    const s = (id: string, title: string, time: number): WorldStory => ({ id, kind: "beurs", title, time, url: id, source: id, place: id, lat: 0, lon: 0, exact: true });
     const now = 1e12;
     expect(mergeStories([s("a", "Same title", now - 5), s("b", "Same title!", now - 2), s("c", "Old", now - 13 * 3_600_000)], now).map((x) => x.id)).toEqual(["b"]);
+  });
+});
+
+describe("cards beside the globe", () => {
+  const p = (key: string, x: number, y: number, weight = 1, depth = 0.6) => ({ key, x, y, weight, depth });
+  it("fills the seats with the busiest places, in the order of their height", () => {
+    const got = chooseCallouts([], [p("a", 10, 90, 5), p("b", 20, 10, 4), p("c", 30, 50, 1), p("d", 90, 5), p("edge", 95, 5, 9, 0.1)], 50, 2);
+    expect(got.map((c) => c.side + c.key)).toEqual(["leftb", "lefta", "rightd"]);
+  });
+  it("keeps a card until its place turns away or crosses over", () => {
+    const before = chooseCallouts([], [p("c", 480, 50)], 500, 1);
+    expect(chooseCallouts(before, [p("c", 520, 50), p("a", 10, 90, 9)], 500, 1)).toEqual(before);
+    expect(chooseCallouts(before, [p("c", 560, 50)], 500, 1)[0]!.side).toBe("right");
+    expect(chooseCallouts(before, [p("c", 480, 50, 1, 0.1)], 500, 1)).toEqual([]);
+  });
+});
+
+describe("the tape", () => {
+  const t = (price: number, volume: number) => ({ price, volume, time: 0 });
+  it("keeps the latest and the largest, with the direction against the trade before", () => {
+    let tape = addToTape(EMPTY, [t(10, 1), t(11, 100), t(11, 2)]);
+    tape = addToTape(tape, [t(9, 5)]);
+    expect(tape.latest.map((x) => [x.price, x.dir])).toEqual([[9, "down"], [11, "up"], [11, "up"], [10, undefined]]);
+    expect(tape.largest.map((x) => x.volume)).toEqual([100, 5, 2, 1]);
+    expect(tape.count).toBe(4);
+  });
+  it("counts VWAP and volume back from the last minute", () => {
+    const c = (minute: number, close: number, volume: number) => ({ time: minute * 60_000, open: close, high: close, low: close, close, volume });
+    // Last two minutes: (20 x 1 + 30 x 3) / 4 = 27.5.
+    expect(periods([c(0, 10, 4), c(1, 20, 1), c(2, 30, 3)], [["all", 99], ["two", 2]])).toEqual([{ label: "all", vwap: 18.75, volume: 8, value: 150 }, { label: "two", vwap: 27.5, volume: 4, value: 110 }]);
   });
 });

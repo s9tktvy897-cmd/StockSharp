@@ -3,7 +3,7 @@ import { parseNumber } from "./format";
 export type Screen =
   | "terminal" | "grafieken" | "heatmap" | "sectoren" | "nieuws" | "wereld"
   | "agenda" | "screener" | "radar" | "portefeuille" | "alerts" | "instellingen";
-export type Tab = "overzicht" | "nieuws" | "cijfers" | "analisten" | "insiders" | "opties" | "short" | "schuld" | "jaarverslag" | "notities" | "waarom";
+export type Tab = "overzicht" | "live" | "nieuws" | "cijfers" | "analisten" | "insiders" | "opties" | "short" | "schuld" | "jaarverslag" | "notities" | "waarom";
 export const TIMEFRAMES = ["1m", "5m", "15m", "30m", "1u", "4u", "1D", "1W", "1M"] as const;
 export type Timeframe = (typeof TIMEFRAMES)[number];
 
@@ -29,7 +29,7 @@ export const SCREEN_WORDS: Record<string, Screen> = {
 };
 const TAB_WORDS: Record<string, Tab> = {
   OVERZICHT: "overzicht", NIEUWS: "nieuws", CIJFERS: "cijfers", RATINGS: "analisten", INSIDER: "insiders",
-  SHORT: "short", OPTIES: "opties", SCHULD: "schuld", JAARVERSLAG: "jaarverslag", VERSLAG: "jaarverslag", NOTITIES: "notities", WAAROM: "waarom",
+  LIVE: "live", SHORT: "short", OPTIES: "opties", SCHULD: "schuld", JAARVERSLAG: "jaarverslag", VERSLAG: "jaarverslag", NOTITIES: "notities", WAAROM: "waarom",
 };
 
 export const HELP: readonly { input: string; result: string }[] = [
@@ -41,6 +41,7 @@ export const HELP: readonly { input: string; result: string }[] = [
   { input: "NVDA VWAP", result: "Grafiek met VWAP en banden" },
   { input: "NVDA INSIDER", result: "Insiders en fondsen" },
   { input: "NVDA SHORT", result: "Shortgegevens" },
+  { input: "NVDA LIVE", result: "Transacties, VWAP en volume per prijs van vandaag" },
   { input: "NVDA OPTIES", result: "Verwachte beweging en angst in de opties" },
   { input: "NVDA JAARVERSLAG", result: "Nieuwe risico's, klanten en leveranciers" },
   { input: "NVDA SCHULD", result: "Schulden, rente en kredietopslag" },

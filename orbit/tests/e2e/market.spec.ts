@@ -55,7 +55,7 @@ test("a chart keeps its lines and choices after reloading", async ({ page }) => 
   await expect(page.getByRole("button", { name: "Alles wissen" })).toBeVisible();
   await page.waitForTimeout(550); // two quick clicks count as a double click
   await page.getByRole("button", { name: "Fibonacci" }).click();
-  await page.locator(".chart-canvas").click({ position: { x: 100, y: 250 } });
+  await page.locator(".chart-canvas").click({ position: { x: 100, y: 185 } });
   await page.waitForTimeout(550);
   await page.locator(".chart-canvas").click({ position: { x: 300, y: 90 } });
   const kinds = () => page.evaluate(() => Object.values((JSON.parse(localStorage.getItem("orbit-user-v1")!) as { data: { drawings: Record<string, { kind: string }> } }).data.drawings).map((d) => d.kind).sort());

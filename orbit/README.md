@@ -17,6 +17,7 @@ nergens orders plaatsen en geeft geen koop- of verkoopadvies.
 | 8. Eindcontrole | Tests, snelheid, toegankelijkheid en beveiliging gecontroleerd |
 | 9. Nieuw uiterlijk en hulpmiddelen | Klaar. Zwart met wit, een tekenbalk naast de grafiek, posities, prognose en bandbreedte |
 | 10. Extra onderzoek | Opties, schuld, jaarverslagen, leenbaarheid, bijgestelde verwachtingen en geld in het systeem. SEC en FRED getest met echte cijfers. De opties en leenbaarheid van Alpaca nog niet |
+| 11. Opbouw en wereldbol | Klaar. Marktmonitor boven de grafiek, gegevens rechts, tabblad Live, aardbol met satellietbeelden en nieuws in kleur |
 
 Een scherm zonder aangesloten bron zegt dat ook. Er staan nergens verzonnen koersen of berichten.
 
@@ -133,7 +134,10 @@ het apparaat dat als laatste opslaat.
   dus die ontbreekt. Meldingen op papier zijn niet te lezen.
 - Bezoeken aan Wikipedia: tijdens het bouwen weigerde Wikipedia de verzoeken, omdat er te veel van hetzelfde adres kwamen.
   Of het op Netlify werkt, blijkt daar pas. Zo niet, dan staat de reden in het tabblad Waarom.
-- Nieuws op de wereldbol komt van GDELT. Een computer kiest daar het onderwerp en de plaats, dus dat gaat soms mis.
+- Nieuws op de wereldbol komt van GDELT. Een computer kiest daar het onderwerp, de kleur en de plaats, dus dat gaat soms mis.
+- De beelden van de aarde zijn van NASA (Blue Marble en Black Marble, vrij van rechten), uit het pakket three-globe (MIT). De
+  lichtgrens is die van dit moment. Wolken staan er niet op, want daar is geen actuele bron voor. Zonder WebGL komt er een gewone kaart.
+- Tabblad Live: transacties komen van Finnhub en tellen vanaf het openen van het tabblad. Een orderboek is niet gratis.
 - Euro's: de ECB geeft één koers per werkdag, rond 16:00. Je bank rekent vaak een iets andere koers. Vul die zelf in als je
   precies wilt rekenen.
 - Opties: de gratis prijzen van Alpaca ("indicative") zijn vertraagd en wijken iets af van de beurs. De verwachte beweging is
