@@ -27,10 +27,10 @@
   --down-flash: rgb(229 98 90 / 0.3);
   --sans: "Libre Franklin Variable", "Franklin Gothic Medium", "Helvetica Neue", Arial, sans-serif;
   --mono: var(--sans);
-  --round: 3px;
-  --round-s: 2px;
-  --control: 28px;
-  --gap: 4px;
+  --round: 14px;
+  --round-s: 9px;
+  --control: 30px;
+  --gap: 6px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   color-scheme: dark;
 }

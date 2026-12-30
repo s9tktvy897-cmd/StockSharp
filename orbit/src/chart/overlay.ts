@@ -320,7 +320,7 @@ function tag(c: Context, lines: string[], x: number, y: number, place: "above" |
   const left = Math.max(4, Math.min(width - wide - 4, x - wide / 2));
   const top = Math.max(4, Math.min(height - high - 4, place === "above" ? y - high - 7 : place === "below" ? y + 7 : y - high / 2));
   c.beginPath();
-  c.roundRect(left, top, wide, high, 2);
+  c.roundRect(left, top, wide, high, 7);
   c.fillStyle = "rgba(16,16,15,0.92)";
   c.fill();
   c.lineWidth = 1;
