@@ -1,0 +1,101 @@
+:root {
+  --void: #05080e;
+  --deck: #080d16;
+  --panel: #0b121d;
+  --raise: #121c2b;
+  --line: rgb(140 175 215 / 0.15);
+  --line-strong: rgb(140 175 215 / 0.32);
+  --ink: #dfe9f5;
+  --ink-2: #a3b4c8;
+  --ink-3: #7f92a9;
+  --amber: #f5a524;
+  --amber-soft: rgb(245 165 36 / 0.13);
+  --ice: #7fd4ff;
+  --up: #3ad490;
+  --down: #ff6b78;
+  --up-flash: rgb(58 212 144 / 0.42);
+  --down-flash: rgb(255 107 120 / 0.42);
+  --sans: "Saira Semi Condensed", "Arial Narrow", system-ui, sans-serif;
+  --mono: "Iosevka", ui-monospace, "SF Mono", Menlo, monospace;
+  --control: 28px;
+  --gap: 10px;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  background: var(--void);
+  color: var(--ink);
+  font: 400 13.5px/1.4 var(--sans);
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
+}
+h1, h2, h3, p, dl, dd, ul { margin: 0; padding: 0; }
+ul { list-style: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; }
+:focus-visible { outline: 1.5px solid var(--amber); outline-offset: 1px; }
+.panel:focus { outline: none; }
+::selection { background: var(--amber); color: var(--void); }
+* { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+
+[data-dir="up"] { color: var(--up); }
+[data-dir="down"] { color: var(--down); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+input, select, textarea {
+  height: var(--control);
+  padding: 0 8px;
+  background: var(--void);
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  font-family: var(--mono);
+  font-size: 14px;
+}
+input:focus, select:focus, textarea:focus { border-color: var(--amber); outline: none; }
+::placeholder { color: var(--ink-3); opacity: 1; }
+
+.btn {
+  min-height: var(--control);
+  padding: 0 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  color: var(--ink);
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color 120ms, border-color 120ms;
+}
+.btn:hover { background: var(--raise); border-color: var(--ink-3); }
+.btn.primary { background: var(--amber); border-color: var(--amber); color: #1a1002; font-weight: 600; }
+.btn.primary:hover { background: #ffba45; }
+.btn.danger { color: var(--down); }
+.btn:disabled { opacity: 0.6; cursor: progress; }
+.link { color: var(--ice); font: inherit; }
+.link:hover { text-decoration: underline; }
+.icon-btn { display: grid; place-items: center; width: 24px; height: 24px; color: var(--ink-3); border-radius: 2px; }
+.icon-btn:hover { color: var(--ink); background: var(--raise); }
+.icon-btn svg { width: 14px; fill: none; stroke: currentColor; stroke-width: 1.4; }
+
+/* Thin corner marks, used on the login box and dialogs only. */
+.corners { position: relative; }
+.corners::before, .corners::after {
+  content: ""; position: absolute; width: 14px; height: 14px; border: 1px solid var(--amber); pointer-events: none;
+}
+.corners::before { top: -1px; left: -1px; border-right: 0; border-bottom: 0; }
+.corners::after { right: -1px; bottom: -1px; border-left: 0; border-top: 0; }
+
+.mark { fill: none; stroke-linecap: round; flex: none; }
+.mark-ring { stroke: var(--ice); stroke-width: 0.9; }
+.mark-wick { stroke: var(--amber); stroke-width: 1.1; }
+.mark-body { fill: var(--amber); }
+
+@media (max-width: 760px) {
+  :root { --control: 44px; }
+  /* Safari zooms the page when a field has smaller text than this. */
+  input, select, textarea { font-size: 16px; }
+  .icon-btn { width: 44px; height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

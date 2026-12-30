@@ -1,0 +1,87 @@
+import type { Tab } from "../lib/commands";
+import { dateTime, direction, pct, price, signed, time } from "../lib/format";
+import { changeOf, changePctOf, useQuote } from "../state/quotes";
+import { useUser } from "../state/user";
+import { useView } from "../state/view";
+import { Message } from "./Panel";
+import { StatusBadge } from "./Watchlist";
+
+export const TABS: readonly { id: Tab; label: string }[] = [
+  { id: "overzicht", label: "Overzicht" },
+  { id: "nieuws", label: "Nieuws" },
+  { id: "cijfers", label: "Cijfers" },
+  { id: "analisten", label: "Analisten" },
+  { id: "insiders", label: "Insiders en fondsen" },
+  { id: "short", label: "Short" },
+  { id: "waarom", label: "Waarom" },
+  { id: "notities", label: "Notities" },
+];
+
+function Notes({ symbol }: { symbol: string }) {
+  const note = useUser((s) => s.data.notes[symbol]);
+  const update = useUser((s) => s.update);
+  return (
+    <div className="notes">
+      <label htmlFor="note">Notitie bij {symbol}</label>
+      <textarea
+        id="note"
+        value={note?.text ?? ""}
+        maxLength={20_000}
+        placeholder="Waarom volg je dit aandeel? Wat zou je van mening doen veranderen?"
+        onChange={(e) => {
+          const text = e.target.value;
+          update("notes", ({ [symbol]: _old, ...rest }) => (text === "" ? rest : { ...rest, [symbol]: { text, updatedAt: Date.now() } }));
+        }}
+      />
+      {note && <p className="hint">Gewijzigd op {dateTime(note.updatedAt)}</p>}
+    </div>
+  );
+}
+
+export function QuoteHead() {
+  const symbol = useView((s) => s.symbol);
+  const quote = useQuote(symbol);
+  const change = changeOf(quote);
+  return (
+    <div className="quote-head">
+      <strong className="quote-symbol">{symbol}</strong>
+      {quote ? (
+        <>
+          <span className="quote-last">{price(quote.last)}</span>
+          <span className="quote-change" data-dir={direction(change)}>{signed(change)} ({pct(changePctOf(quote))})</span>
+          <StatusBadge quote={quote} />
+          <span className="quote-time">{time(quote.time, true)}</span>
+        </>
+      ) : (
+        <>
+          <StatusBadge quote={undefined} />
+          <span className="quote-none">Nog geen koers ontvangen</span>
+        </>
+      )}
+    </div>
+  );
+}
+
+export function Detail() {
+  const { symbol, tab } = useView();
+  return (
+    <div className="detail">
+      <div className="watch-tabs" role="tablist" aria-label={`Gegevens over ${symbol}`}>
+        {TABS.map((t) => (
+          <button key={t.id} type="button" role="tab" aria-selected={t.id === tab} onClick={() => useView.setState({ tab: t.id })}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <div className="detail-body" role="tabpanel">
+        {tab === "notities" ? (
+          <Notes key={symbol} symbol={symbol} />
+        ) : (
+          <Message title="Databron nog niet aangesloten">
+            {TABS.find((t) => t.id === tab)!.label} van {symbol} verschijnt hier zodra de bron is gekoppeld en gecontroleerd.
+          </Message>
+        )}
+      </div>
+    </div>
+  );
+}

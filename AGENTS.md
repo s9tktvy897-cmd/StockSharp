@@ -48,6 +48,8 @@ filter and a timeout, e.g. `dotnet test StockSharp_Tests.slnx --filter <Name>`.
   `Alerts.Interfaces/`.
 - `Localization*/`, `Media*/` -- resources and their source generators.
 - `Samples/` -- API usage examples (own solution). `Tests/` -- the test suite.
+- `orbit/` -- a separate, private web app (React/TypeScript, Netlify); not part of any solution. The .NET
+  rules do not apply there: see `orbit/README.md`. Checks: `npm run typecheck`, `npm test`, `npm run build && npm run e2e`.
 - `.github/workflows/dotnet.yml` -- the CI workflow of the C# code; `.github/workflows/equity-research.yml`
   tests the separate Python project in `equity-research/` and runs its daily scan. `scripts/` -- the validators its
   `validate` job runs before anything is built (see "CI validators" below).
