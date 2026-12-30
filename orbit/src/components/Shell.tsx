@@ -29,7 +29,6 @@ const Portfolio = lazy(ahead(() => import("../screens/Portfolio")));
 const Alerts = lazy(ahead(() => import("../screens/Alerts")));
 const World = lazy(ahead(() => import("../screens/World")));
 const Macro = lazy(ahead(() => import("../screens/Macro")));
-const Satellite = lazy(ahead(() => import("../screens/Satellite")));
 const Energy = lazy(ahead(() => import("../screens/Energy")));
 const Funds = lazy(ahead(() => import("../screens/Funds")));
 const Deals = lazy(ahead(() => import("../screens/Deals")));
@@ -114,7 +113,6 @@ function Screen({ onLogout }: { onLogout: () => Promise<void> }) {
     case "alerts": return <Alerts />;
     case "wereld": return <World />;
     case "macro": return <Macro />;
-    case "satelliet": return <Satellite />;
     case "energie": return <Energy />;
     case "fondsen": return <Funds />;
     case "overnames": return <Deals />;

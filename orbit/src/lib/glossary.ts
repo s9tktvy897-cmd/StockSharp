@@ -65,8 +65,6 @@ export const GLOSSARY: readonly TermGroup[] = [
     { name: "Sectorrotatie", text: "Welke sectoren het beter of slechter doen dan de hele markt.", formula: "rendement van de sector − rendement van SPY", source: ALP, at: { screen: "radar" } },
   ] },
   { title: "Buiten de beurs", terms: [
-    { name: "Warmtekracht", text: "Hoeveel hitte een satelliet op een plek ziet, in megawatt. Affakkelen bij olievelden en branden vallen op.", source: "NASA FIRMS", at: { screen: "satelliet" } },
-    { name: "Nachtlichten", text: "Hoeveel licht een land 's nachts geeft. Meer licht wijst vaak op meer bedrijvigheid, minder op stroomuitval of oorlog.", source: "NASA GIBS", at: { screen: "satelliet" } },
     { name: "Stroomverbruik", text: "Hoeveel stroom de VS gebruikt. Groeit het, dan draaien fabrieken en datacenters harder, of het is erg koud of warm.", source: "EIA", at: { screen: "energie" } },
   ] },
   { title: "Gebeurtenissen", terms: [

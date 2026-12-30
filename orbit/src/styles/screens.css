@@ -431,6 +431,11 @@ details summary { cursor: pointer; color: var(--ice); padding: 4px 0; }
 .past p b { font-weight: 600; }
 @media (max-width: 760px) {
   .chart-main { flex-direction: column-reverse; }
+  /* The figures get their own row, so nothing lies on top of the price. */
+  .chart-box { flex-direction: column; }
+  .chart-legend { position: static; flex: none; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; pointer-events: auto; padding: 5px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .chart-legend span { background: none; }
+  .chart-canvas { position: relative; inset: auto; flex: 1; min-height: 0; }
   .rail-tip { display: none; }
   .rail { flex-direction: row; overflow: auto hidden; padding: 2px 6px; border: 0; border-top: 1px solid var(--line); }
   .rail > span { flex-direction: row; padding: 0 0 0 4px; margin: 0 0 0 3px; border: 0; border-left: 1px solid var(--line); }
@@ -654,48 +659,6 @@ button.relation-node:hover { border-color: rgb(255 255 255 / 0.6); scale: 1.04; 
 .certainty a { color: var(--ink-2); }
 .certainty[data-sure]::before { content: "✓"; margin-right: 5px; color: var(--up); }
 
-/* Satellite */
-.satellite { position: relative; height: 100%; overflow: hidden; border: 1px solid var(--line); border-radius: var(--round); background: #000; }
-.heat-map, .heat-map canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.heat-map canvas { touch-action: none; cursor: grab; }
-.heat-map canvas:active { cursor: grabbing; }
-.over { position: absolute; z-index: 1; background: rgb(8 8 8 / 0.8); border: 1px solid rgb(255 255 255 / 0.12); border-radius: 12px; backdrop-filter: blur(6px); }
-.heat-bar { top: 10px; left: 10px; right: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 5px 8px; }
-.heat-bar dl { display: flex; gap: 20px; margin-left: auto; padding-right: 6px; }
-.heat-bar dl div { display: flex; gap: 7px; }
-.heat-bar dt { color: var(--ink-3); }
-.heat-bar dd { font-weight: 600; }
-.heat-list { top: 62px; left: 10px; bottom: 10px; width: 300px; overflow-y: auto; padding: 10px 0; }
-.heat-list > :is(p) { padding: 0 12px; }
-.heat-list > .notice { margin: 8px 12px; padding: 8px 10px; }
-.heat-list ul { margin: 2px 0 10px; }
-.heat-list li button, .heat-head { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 60px 48px; gap: 6px; align-items: center; text-align: right; }
-.heat-list li button { padding: 6px 12px; border-top: 1px solid rgb(255 255 255 / 0.07); transition: background-color 160ms; }
-.heat-list li button:hover { background: rgb(255 255 255 / 0.06); }
-.heat-list li [aria-pressed="true"] { background: rgb(255 255 255 / 0.13); box-shadow: inset 3px 0 var(--accent); }
-.heat-list li b { font-weight: 600; }
-.heat-list li button > :first-child, .heat-head > :first-child { text-align: left; }
-.heat-list small { display: block; color: var(--ink-3); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.heat-list .heat-head { margin-top: 10px; padding-bottom: 4px; color: var(--ink-3); font-size: 12px; }
-.heat-detail { top: 62px; right: 10px; width: 280px; max-height: calc(100% - 72px); overflow-y: auto; padding: 12px 14px; animation: slide-in 260ms var(--ease); }
-.heat-detail .icon-btn { position: absolute; top: 8px; right: 8px; font-size: 18px; }
-.heat-detail > small { color: var(--ink-3); font-size: 12px; }
-.heat-detail h2 { font-size: 17px; font-weight: 600; }
-.heat-detail h3 { margin: 12px 0 2px; font-size: 12px; font-weight: 500; color: var(--ink-3); }
-.heat-detail .hint { margin-top: 12px; }
-.heat-count { display: flex; align-items: center; gap: 12px; margin: 10px 0; padding: 8px 0; border-block: 1px solid rgb(255 255 255 / 0.1); }
-.heat-count b { font-size: 34px; font-weight: 400; line-height: 1; }
-.heat-count span { color: var(--ink-2); font-size: 12px; }
-.heat-detail .facts { margin: 0; }
-.heat-top li { display: flex; justify-content: space-between; padding: 4px 0; border-top: 1px solid rgb(255 255 255 / 0.08); }
-.heat-top b { font-weight: 500; color: #ffb75c; }
-.map-zoom { position: absolute; right: 12px; bottom: 12px; display: grid; gap: 4px; }
-.map-zoom button { width: 32px; height: 32px; font-size: 17px; background: rgb(8 8 8 / 0.85); border: 1px solid rgb(255 255 255 / 0.14); border-radius: 9px; transition: background-color 160ms; }
-.map-zoom button:hover { background: #222; }
-@keyframes slide-in { from { opacity: 0; translate: 16px 0; } }
-@media (prefers-reduced-motion: reduce) { .heat-detail { animation: none; } }
-@media (max-width: 1000px) { .heat-detail { top: auto; bottom: 10px; max-height: 46%; } .heat-bar dl { display: none; } }
-
 /* Electricity */
 .energy { height: 100%; overflow-y: auto; display: grid; gap: var(--gap); grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: minmax(430px, 1.1fr) minmax(400px, 1fr); }
 .energy > * { grid-column: span 4; }
@@ -764,14 +727,6 @@ button.relation-node:hover { border-color: rgb(255 255 255 / 0.6); scale: 1.04; 
   .scatter button, .weeks > div > button, .energy-table th button { min-height: 44px; }
   .weeks > div { height: 44px; grid-template-columns: 104px minmax(0, 1fr); }
   .weeks-months { margin-left: 112px; }
-  .satellite { display: flex; flex-direction: column; overflow-y: auto; }
-  .heat-map { position: relative; inset: auto; flex: none; height: 52%; }
-  .satellite .over { flex: none; position: static; width: auto; max-height: none; border-width: 1px 0 0; border-radius: 0; background: none; backdrop-filter: none; }
-  .satellite .heat-bar { flex: none; order: -1; overflow-x: auto; flex-wrap: nowrap; border-top: 0; }
-  .satellite .heat-detail { position: relative; inset: auto; order: 1; }
-  .heat-list { order: 2; overflow: visible; }
-  .heat-list li button { min-height: 48px; }
-  .map-zoom button { width: 44px; height: 44px; }
 }
 
 /* Live news */

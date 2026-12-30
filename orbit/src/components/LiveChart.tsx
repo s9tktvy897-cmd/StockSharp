@@ -11,6 +11,7 @@ import { num, time } from "../lib/format";
 import { relativeVolume } from "../lib/vwap";
 import { NEW_YORK, marketStatus } from "../lib/marketHours";
 import { onTrades, watchSymbols } from "../state/feed";
+import { takeLines, useShownConfig } from "../state/charts";
 import { getQuote } from "../state/quotes";
 import { useUser } from "../state/user";
 import { DrawingCard } from "./DrawingCard";
@@ -164,9 +165,14 @@ function Rail({ tool, setTool, magnet, setMagnet, hidden, setHidden, count, clea
 
 const NO_MARKS: readonly Mark[] = [];
 
-export const LiveChart = memo(function LiveChart({ symbol, compare = null, config, onConfig, onCompareEnd, marks = NO_MARKS, extra }: {
+export const LiveChart = memo(function LiveChart({ symbol, compare = null, config: saved, onConfig: onSaved, onCompareEnd, marks = NO_MARKS, extra }: {
   symbol: string; compare?: string | null; config: ChartConfig; onConfig(patch: Partial<ChartConfig>): void; onCompareEnd?(): void; marks?: readonly Mark[]; extra?: ReactNode;
 }) {
+  const config = useShownConfig(saved);
+  const onConfig = (patch: Partial<ChartConfig>) => {
+    const rest = takeLines(patch);
+    if (Object.keys(rest).length > 0) onSaved(rest);
+  };
   const box = useRef<HTMLDivElement>(null);
   const engine = useRef<ChartEngine | null>(null);
   const kept = useRef<{ key: string; range: ChartEngine["range"] }>({ key: "", range: null });

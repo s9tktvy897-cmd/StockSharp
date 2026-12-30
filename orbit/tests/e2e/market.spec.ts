@@ -84,7 +84,7 @@ for (const size of Object.keys(SIZES) as Size[])
     await mockMarket(page);
     await login(page, "/?s=NVDA");
     if (size === "telefoon") await page.locator(".watch tbody tr").first().click();
-    await expect(page.locator(".chart-legend")).toContainText("EMA 20");
+    await expect(page.locator(".chart-legend")).toContainText(size === "telefoon" ? "Vol" : "EMA 20");
     await page.waitForTimeout(400);
     await expectFits(page);
     await shoot(page, `m-${size}-terminal`);

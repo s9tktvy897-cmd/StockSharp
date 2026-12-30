@@ -89,8 +89,26 @@ test("every tool leaves its drawing, and the band shows the past", async ({ page
 test("a position on a phone", async ({ browser }) => {
   const page = await open(browser, "telefoon");
   await mockMarket(page);
+  let past = 0;
+  page.on("request", (r) => { if (r.url().includes("before=")) past++; });
   await ownStorage(page);
   await login(page, "/?s=NVDA");
+  await page.locator(".watch tbody tr").first().click();
+  // A phone starts with the bare price, and no figure lies on top of it.
+  await expect(page.locator(".chart-legend")).toContainText("Vol");
+  await expect(page.locator(".chart-legend")).not.toContainText("EMA");
+  const [legend, chart] = [await page.locator(".chart-legend").boundingBox(), await canvas(page).boundingBox()];
+  expect(legend!.y + legend!.height).toBeLessThanOrEqual(chart!.y + 1);
+  // The latest candles only: the past is fetched when someone goes there.
+  await page.waitForTimeout(600);
+  expect(past).toBe(0);
+  await shoot(page, "phone-bare");
+  await page.getByRole("button", { name: /^Indicatoren/ }).click();
+  await page.getByRole("switch", { name: "EMA" }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".chart-legend")).toContainText("EMA 20");
+  await page.reload();
+  await expect(page.locator(".watch tbody tr").first()).toBeVisible();
   await page.locator(".watch tbody tr").first().click();
   await expect(page.locator(".chart-legend")).toContainText("EMA 20");
   await tool(page, "Shortpositie").click();

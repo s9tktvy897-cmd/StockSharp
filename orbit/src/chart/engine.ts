@@ -66,6 +66,7 @@ export class ChartEngine {
   private frame = 0;
   /** The close as it is drawn; it glides to the real one. */
   private shown: number | null = null;
+  private readonly seen = new ResizeObserver(() => this.fit());
   private readonly calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   private lastLayers = 0;
   private hover: number | null = null;
@@ -126,6 +127,7 @@ export class ChartEngine {
     this.markers = createSeriesMarkers(this.main, []);
     if (comparing) this.compare = this.chart.addSeries(LineSeries, { color: C.compare, lineWidth: 2, priceFormat });
     this.build(comparing);
+    this.seen.observe(element);
     this.chart.subscribeCrosshairMove(this.onMove);
     this.chart.subscribeClick(this.onClick);
     this.chart.timeScale().subscribeVisibleLogicalRangeChange(this.checkEdge);
@@ -146,6 +148,7 @@ export class ChartEngine {
   }
 
   destroy(): void {
+    this.seen.disconnect();
     cancelAnimationFrame(this.frame);
     this.element.removeEventListener("pointerdown", this.onDown, true);
     this.element.removeEventListener("touchstart", this.onTouch, true);
@@ -245,14 +248,18 @@ export class ChartEngine {
     this.main.setData(candles.map((c) => this.bar(c)));
     this.drawLayers(true);
     this.setProfile();
-    if (moved > 0 && range && this.fitted) this.chart.timeScale().setVisibleLogicalRange({ from: range.from + moved, to: range.to + moved });
-    if (!this.fitted && candles.length > 0) {
-      this.fitted = true;
-      this.chart.timeScale().setVisibleLogicalRange({ from: candles.length - Math.min(140, candles.length), to: candles.length + this.room });
-    }
+    if (moved > 0 && range && this.fitted && this.element.clientWidth > 0) this.chart.timeScale().setVisibleLogicalRange({ from: range.from + moved, to: range.to + moved });
+    this.fit();
     this.legend();
     this.checkEdge();
   }
+  /** Shows the latest candles once. A chart without width, on a hidden part of the phone, would forget the choice, so it waits. */
+  private readonly fit = (): void => {
+    const count = this.candles.length;
+    if (this.fitted || count === 0 || this.element.clientWidth === 0) return;
+    this.fitted = true;
+    this.chart.timeScale().setVisibleLogicalRange({ from: count - Math.min(this.element.clientWidth < 500 ? 70 : 140, count), to: count + this.room });
+  };
   setCompare(symbolCandles: Candle[]): void {
     const known = new Set(this.overlay.times);
     this.compare?.setData(symbolCandles.filter((c) => known.has(c.time)).map((c) => ({ time: sec(c.time), value: c.close })));
@@ -261,7 +268,7 @@ export class ChartEngine {
     return this.chart.timeScale().getVisibleLogicalRange();
   }
   set range(range) {
-    if (!range || this.candles.length === 0) return;
+    if (!range || this.candles.length === 0 || this.element.clientWidth === 0) return;
     this.fitted = true;
     const end = this.candles.length;
     // Makes room for the band when it was just switched on while looking at the latest candles.

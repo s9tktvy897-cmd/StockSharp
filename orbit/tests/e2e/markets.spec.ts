@@ -51,38 +51,6 @@ test("macro: trade, debt, commodities, and a bond that is worked out", async ({ 
   await expect(bond.getByRole("status")).toBeVisible();
 });
 
-test("satellite: choose an area, see how hot it is, and change the picture", async ({ page }) => {
-  await mockMarket(page);
-  const asked: string[] = [];
-  page.on("request", (r) => { if (r.url().includes("gibs.earthdata")) asked.push(r.url()); });
-  await login(page, "/?s=NVDA");
-  await command(page, "SATELLIET");
-  const list = page.getByRole("region", { name: "Gebieden" });
-  await expect(list.locator("li")).toHaveCount(17);
-  await list.getByRole("button", { name: /Perzische Golf/ }).click();
-  const detail = page.getByRole("region", { name: "Perzische Golf" });
-  await expect(detail).toContainText("+70%");
-  await expect(detail).toContainText("25°15'N 51°32'O");
-  await expect.poll(() => asked.some((u) => u.includes("/2027-01-09/"))).toBe(true);
-  await page.getByRole("button", { name: "Satelliet", exact: true }).last().click();
-  await expect.poll(() => asked.some((u) => u.includes("TrueColor/default/2027-01-11/"))).toBe(true);
-  await list.getByRole("button", { name: /Irak/ }).click();
-  await expect(page.getByRole("region", { name: "Irak" })).toContainText("2 dagen");
-  await page.getByRole("button", { name: "BNO" }).click();
-  await expect(page).toHaveURL(/s=BNO/);
-});
-
-test("satellite: on a phone the figures of an area are under the map", async ({ browser }) => {
-  const page = await open(browser, "telefoon");
-  await mockMarket(page);
-  await login(page, "/satelliet");
-  await page.getByRole("button", { name: /Nigerdelta/ }).click();
-  await expect(page.getByRole("region", { name: "Nigerdelta" }).getByRole("heading", { level: 2 })).toBeInViewport();
-  await page.waitForTimeout(800);
-  await shoot(page, "telefoon-gebied");
-  await page.close();
-});
-
 test("energy: a row fills the charts", async ({ page }) => {
   await mockMarket(page);
   await login(page, "/?s=NVDA");
@@ -213,9 +181,9 @@ for (const size of Object.keys(SIZES) as Size[])
     const page = await open(browser, size);
     await mockMarket(page);
     await login(page, "/?s=NVDA");
-    for (const screen of ["NVDA RELATIES", "KANSEN", "MACRO", "SATELLIET", "ENERGIE", "FONDSEN", "OVERNAMES", "BEGRIPPEN"]) {
+    for (const screen of ["NVDA RELATIES", "KANSEN", "MACRO", "ENERGIE", "FONDSEN", "OVERNAMES", "BEGRIPPEN"]) {
       await command(page, screen);
-      await expect(page.locator("main :is(.panel, .satellite):visible").first()).toBeVisible();
+      await expect(page.locator("main .panel:visible").first()).toBeVisible();
       await page.waitForTimeout(400);
       await expectFits(page);
       await shoot(page, `${size}-${screen}`);

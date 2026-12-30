@@ -5,7 +5,7 @@ import type { Blocks, Deals, Economy, Fund, FundHit } from "../../shared/markets
 import type { MoversAnswer } from "../../shared/movers";
 import type { Filing, Holders, Ownership, Politicians, ShortData } from "../../shared/ownership";
 import type { Borrow, Credit, OptionsView, ReportView, Revisions } from "../../shared/research";
-import type { Energy, Heat, Hours } from "../../shared/signals";
+import type { Energy, Hours } from "../../shared/signals";
 import type { Rate, WorldNews } from "../../shared/world";
 import type { Day } from "../lib/analysis";
 import type { InsiderTrade } from "../lib/insiders";
@@ -114,7 +114,6 @@ export const useFundSearch = (q: string) => useQuery({ queryKey: ["funds", q], q
 export const useDeals = () => useQuery({ queryKey: ["deals"], queryFn: () => api<Deals>("/deals"), staleTime: HOUR / 2, refetchInterval: ({ state }) => (state.data?.pending ? 800 : false) });
 export const useBlocks = (symbol: string) => useQuery({ queryKey: ["blocks", symbol], queryFn: () => alpacaQueue.add(() => api<Blocks>(`/blocks/${symbol}`), { cost: 16, priority: 2 }), staleTime: 5 * 60_000, retry: false });
 
-export const useHeat = () => useQuery({ queryKey: ["heat"], queryFn: () => api<Heat>("/heat"), staleTime: HOUR / 2, refetchInterval: HOUR });
 export const useEnergy = () => useQuery({ queryKey: ["energy"], queryFn: () => api<Energy>("/energy"), staleTime: HOUR });
 export const useHours = (id: string) => useQuery({ queryKey: ["hours", id], queryFn: () => api<Hours>(`/energy/${id}`), staleTime: HOUR / 2 });
 
