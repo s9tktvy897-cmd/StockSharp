@@ -17,7 +17,7 @@ const world = atlas as unknown as Topology<{ countries: GeometryCollection; land
 const land = feature(world, world.objects.land);
 const borders = mesh(world, world.objects.countries, (a, b) => a !== b);
 const graticule = geoGraticule10();
-const PHASE_COLOR: Record<string, string> = { open: "#f5a524", voorbeurs: "#7fd4ff", nabeurs: "#7fd4ff", nacht: "#7fd4ff", lunch: "#93a5bb", gesloten: "#5c6f86" };
+const PHASE_COLOR: Record<string, string> = { open: "#4f7dff", voorbeurs: "#9ab6ff", nabeurs: "#9ab6ff", nacht: "#9ab6ff", lunch: "#aab8e0", gesloten: "#6a78a8" };
 
 type View = { lon: number; lat: number; zoom: number; goal?: [number, number] };
 export type Spot = { key: string; place: string; at: [number, number]; exact: boolean; stories: WorldStory[] };
@@ -41,22 +41,22 @@ function draw(canvas: HTMLCanvasElement, view: View, now: number, spots: Spot[],
   const shape = (object: Parameters<typeof path>[0]) => { ctx.beginPath(); path(object); };
 
   const glow = ctx.createRadialGradient(w / 2, h / 2, radius * 0.96, w / 2, h / 2, radius * 1.09);
-  glow.addColorStop(0, "rgba(127,212,255,.26)");
-  glow.addColorStop(1, "rgba(127,212,255,0)");
+  glow.addColorStop(0, "rgba(124,160,255,.26)");
+  glow.addColorStop(1, "rgba(124,160,255,0)");
   ctx.fillStyle = glow;
   ctx.beginPath();
   ctx.arc(w / 2, h / 2, radius * 1.09, 0, Math.PI * 2);
   ctx.fill();
 
   shape({ type: "Sphere" });
-  ctx.fillStyle = "#0a1626";
+  ctx.fillStyle = "#0a1236";
   ctx.fill();
   shape(graticule);
-  ctx.strokeStyle = "rgba(127,212,255,.08)";
+  ctx.strokeStyle = "rgba(124,160,255,.08)";
   ctx.lineWidth = 0.6;
   ctx.stroke();
   shape(land);
-  ctx.fillStyle = "#23405f";
+  ctx.fillStyle = "#2b4390";
   ctx.fill();
   shape(borders);
   ctx.strokeStyle = "rgba(5,8,14,.75)";
@@ -71,7 +71,7 @@ function draw(canvas: HTMLCanvasElement, view: View, now: number, spots: Spot[],
     ctx.fill();
   }
   shape({ type: "Sphere" });
-  ctx.strokeStyle = "rgba(127,212,255,.45)";
+  ctx.strokeStyle = "rgba(124,160,255,.45)";
   ctx.lineWidth = 1;
   ctx.stroke();
 
@@ -83,13 +83,13 @@ function draw(canvas: HTMLCanvasElement, view: View, now: number, spots: Spot[],
     placed.push([spot.key, x, y]);
     ctx.beginPath();
     ctx.arc(x, y, size, 0, Math.PI * 2);
-    ctx.fillStyle = spot.key === chosen ? "#f4f8fd" : "rgba(127,212,255,.8)";
+    ctx.fillStyle = spot.key === chosen ? "#f4f8fd" : "rgba(124,160,255,.8)";
     // An open circle: the report names only the country.
     if (spot.exact || spot.key === chosen) ctx.fill();
-    else { ctx.strokeStyle = "rgba(127,212,255,.9)"; ctx.lineWidth = 1.5; ctx.stroke(); }
+    else { ctx.strokeStyle = "rgba(124,160,255,.9)"; ctx.lineWidth = 1.5; ctx.stroke(); }
   }
 
-  ctx.font = '500 13px "Saira Semi Condensed", sans-serif';
+  ctx.font = '500 13px "Geist Variable", sans-serif';
   ctx.textBaseline = "middle";
   for (const exchange of EXCHANGES) {
     if (!visible(exchange.at, view)) continue;
@@ -99,8 +99,8 @@ function draw(canvas: HTMLCanvasElement, view: View, now: number, spots: Spot[],
     const color = PHASE_COLOR[phase]!;
     if (phase === "open") {
       const halo = ctx.createRadialGradient(at[0], at[1], 0, at[0], at[1], 22);
-      halo.addColorStop(0, "rgba(245,165,36,.75)");
-      halo.addColorStop(1, "rgba(245,165,36,0)");
+      halo.addColorStop(0, "rgba(79,125,255,.75)");
+      halo.addColorStop(1, "rgba(79,125,255,0)");
       ctx.fillStyle = halo;
       ctx.fillRect(at[0] - 22, at[1] - 22, 44, 44);
     }
@@ -114,7 +114,7 @@ function draw(canvas: HTMLCanvasElement, view: View, now: number, spots: Spot[],
     ctx.strokeStyle = "rgba(5,8,14,.9)";
     ctx.lineWidth = 3;
     ctx.strokeText(exchange.city, at[0] + (left ? -9 : 9), at[1]);
-    ctx.fillStyle = "#dfe9f5";
+    ctx.fillStyle = "#eaf0ff";
     ctx.fillText(exchange.city, at[0] + (left ? -9 : 9), at[1]);
   }
   return placed;

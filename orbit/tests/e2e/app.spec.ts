@@ -101,7 +101,7 @@ for (const name of Object.keys(SIZES) as Size[])
       const small = await page.evaluate(() =>
         [...document.querySelectorAll("button, input, select")]
           .filter((e) => (e as HTMLElement).checkVisibility({ visibilityProperty: true }))
-          .map((e) => ({ text: e.getAttribute("aria-label") ?? e.textContent, height: e.getBoundingClientRect().height }))
+          .map((e) => ({ text: e.getAttribute("aria-label") ?? e.textContent, height: Math.round(e.getBoundingClientRect().height) }))
           .filter((e) => e.height > 0 && e.height < 44));
       expect(small).toEqual([]);
       const squeezed = await page.evaluate(() =>

@@ -8,8 +8,9 @@ import { clearQuotes, getQuote, putQuote, putTrades, takeUpdateCount } from "./q
 import { useUser } from "./user";
 import { useView } from "./view";
 
-type Store = { feed: FeedState; perSecond: number; problem: string | null; unknown: ReadonlySet<string> };
-export const useFeed = create<Store>(() => ({ feed: "uit", perSecond: 0, problem: null, unknown: new Set() }));
+/** `quiet`: the connection is open, but no trade came in although the exchange is open. */
+type Store = { feed: FeedState; quiet: boolean; refusal: string | null; perSecond: number; problem: string | null; unknown: ReadonlySet<string> };
+export const useFeed = create<Store>(() => ({ feed: "uit", quiet: false, refusal: null, perSecond: 0, problem: null, unknown: new Set() }));
 
 const tradeListeners = new Map<string, Set<(trades: Trade[]) => void>>();
 /** Every trade of one symbol, for the live chart. */
@@ -19,16 +20,24 @@ export function onTrades(symbol: string, listener: (trades: Trade[]) => void): (
   return () => set.delete(listener);
 }
 
+const QUIET_AFTER = 30_000;
+/** Moment of the latest trade, or of the start of the connection. */
+let heardAt = 0;
 const socket = new LiveSocket({
   // The token stays in this closure: never in storage, never in the address of a page.
   getUrl: async () => `wss://ws.finnhub.io?token=${encodeURIComponent((await fetchFeedToken()).token)}`,
   onTrades(symbol, trades) {
+    heardAt = Date.now();
     putTrades(symbol, trades, "Finnhub live");
     for (const listener of tradeListeners.get(symbol) ?? []) listener(trades);
   },
-  onState: (feed) => useFeed.setState({ feed }),
+  onState(feed) {
+    if (feed === "live") heardAt = Date.now();
+    useFeed.setState({ feed, quiet: false, refusal: null });
+  },
+  onRefusal: (refusal) => useFeed.setState({ refusal }),
 });
-export const isStreaming = (symbol: string): boolean => socket.has(symbol);
+export const isStreaming = (symbol: string): boolean => socket.has(symbol) && !useFeed.getState().quiet;
 
 const extra = new Map<symbol, string[]>();
 /** Lets a chart or screen ask for symbols that are not in the watchlist. Returns the way to stop. */
@@ -107,13 +116,18 @@ export function startFeed(): () => void {
   plan();
   const stops = [useView.subscribe(plan), useUser.subscribe((s, old) => s.data !== old.data && plan())];
   let last = Date.now();
+  let counts: number[] = [];
   const tick = setInterval(() => {
     const now = Date.now();
     // A gap means that the laptop slept: the connection may look open but be dead.
     if (now - last > 15_000 && document.visibilityState === "visible") socket.restart();
     last = now;
-    const perSecond = takeUpdateCount();
-    if (perSecond !== useFeed.getState().perSecond) useFeed.setState({ perSecond });
+    // Trades arrive in bursts, so one second says little.
+    counts = [...counts.slice(-4), takeUpdateCount()];
+    const perSecond = Math.ceil(counts.reduce((a, b) => a + b, 0) / counts.length);
+    const quiet = useFeed.getState().feed === "live" && marketStatus(NEW_YORK, now).phase === "open" && now - heardAt > QUIET_AFTER;
+    const old = useFeed.getState();
+    if (perSecond !== old.perSecond || quiet !== old.quiet) useFeed.setState({ perSecond, quiet });
   }, 1000);
   const poll = setInterval(plan, 5000);
   // One key allows one connection, so a phone in a pocket gives it back to the laptop.

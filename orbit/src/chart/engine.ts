@@ -1,22 +1,24 @@
 import {
-  AreaSeries, CandlestickSeries, ColorType, CrosshairMode, HistogramSeries, type IChartApi, type ISeriesApi, LineSeries,
+  AreaSeries, type AutoscaleInfo, CandlestickSeries, ColorType, CrosshairMode, HistogramSeries, type IChartApi, type ISeriesApi, LineSeries,
   LineStyle, type MouseEventParams, PriceScaleMode, type SeriesType, type Time, type UTCTimestamp, createChart,
   type SeriesMarker, type ISeriesMarkersPluginApi, createSeriesMarkers,
 } from "lightweight-charts";
 import { isIntraday } from "../../shared/market";
 import { type Candle, type Trade, applyTrade, bucketStart, inRegularSession } from "../lib/candles";
-import { type Anchor, type Drawing, type DrawingKind } from "../lib/drawings";
+import { type Anchor, CLICKS, type Drawing, type DrawingKind, isPosition } from "../lib/drawings";
 import { HOME_ZONE, compact, num, pct, price } from "../lib/format";
-import { ema, macd, rsi } from "../lib/indicators";
+import { bollinger, ema, macd, rsi } from "../lib/indicators";
+import { coneOf, keepOrder, snap, startPosition } from "../lib/position";
 import { type VwapPoint, anchoredVwap, distancePct, periodVwap, volumeProfile } from "../lib/vwap";
+import { COLOR, FONT, fade } from "./colors";
 import type { ChartConfig } from "./config";
-import { Overlay } from "./overlay";
+import { type Grip, Overlay } from "./overlay";
 
 const C = {
-  up: "#3ad490", down: "#ff6b78", ink: "#a3b4c8", grid: "rgba(140,175,215,0.07)", edge: "rgba(140,175,215,0.22)",
-  main: "#7fd4ff", compare: "#f5a524", ema: ["#f5a524", "#7fd4ff", "#c79bff"], vwap: "#ffffff", band: "rgba(223,233,245,0.42)",
-  rsi: "#c79bff", clear: "rgba(0,0,0,0)",
+  ...COLOR, main: "#6f9bff", compare: COLOR.gold, ema: [COLOR.gold, "#58c7ff", COLOR.violet], vwap: "#ffffff", band: "rgba(234,240,255,0.4)", rsi: COLOR.violet,
 };
+/** Room to the right of the last candle: enough for the band when it is shown. */
+const ROOM = { normal: 6, cone: 34 };
 const EMAS = [20, 50, 200] as const;
 export type LegendItem = { label: string; value: string; color?: string; dir?: "up" | "down" };
 export type Mark = { time: number; above: boolean; color: string; text?: string };
@@ -31,6 +33,7 @@ type Events = {
   onLegend(items: LegendItem[]): void;
   onDraw(drawing: Drawing): void;
   onSelect(id: string | null): void;
+  onChange(drawing: Drawing): void;
   onNotice(text: string | null): void;
 };
 
@@ -62,26 +65,32 @@ export class ChartEngine {
   private lastLayers = 0;
   private hover: number | null = null;
   private fitted = false;
+  private magnet = false;
+  private grab: { grip: Grip; from: { index: number; price: number }; start: Drawing; moved: boolean; touch: boolean } | null = null;
+  /** The click that ends a drag must not choose something else. */
+  private skipClick = false;
+  private readonly element: HTMLElement;
+  private readonly touch = matchMedia("(pointer: coarse)").matches;
   private readonly daily: boolean;
   private readonly config: ChartConfig;
   private readonly events: Events;
 
   constructor(element: HTMLElement, config: ChartConfig, comparing: boolean, events: Events) {
+    this.element = element;
     this.config = config;
     this.events = events;
     this.daily = !isIntraday(config.tf);
-    const touch = matchMedia("(pointer: coarse)").matches;
     this.chart = createChart(element, {
       autoSize: true,
       layout: {
-        background: { type: ColorType.Solid, color: "rgba(0,0,0,0)" }, textColor: C.ink, fontFamily: '"Iosevka", monospace', fontSize: 12,
-        attributionLogo: false, panes: { separatorColor: C.edge, separatorHoverColor: "rgba(245,165,36,0.3)" },
+        background: { type: ColorType.Solid, color: "rgba(0,0,0,0)" }, textColor: C.ink, fontFamily: FONT, fontSize: 12,
+        attributionLogo: false, panes: { separatorColor: C.edge, separatorHoverColor: fade("accent", 0.4) },
       },
       grid: { vertLines: { color: C.grid }, horzLines: { color: C.grid } },
-      crosshair: { mode: CrosshairMode.Normal, vertLine: { color: C.edge, labelBackgroundColor: "#22344b" }, horzLine: { color: C.edge, labelBackgroundColor: "#22344b" } },
-      rightPriceScale: { borderColor: C.edge, mode: comparing ? PriceScaleMode.Percentage : PriceScaleMode.Normal, scaleMargins: { top: 0.12, bottom: config.volume ? 0.2 : 0.06 } },
+      crosshair: { mode: CrosshairMode.Normal, vertLine: { color: C.edge, labelBackgroundColor: C.label }, horzLine: { color: C.edge, labelBackgroundColor: C.label } },
+      rightPriceScale: { borderColor: C.edge, mode: comparing ? PriceScaleMode.Percentage : config.log ? PriceScaleMode.Logarithmic : PriceScaleMode.Normal, scaleMargins: { top: 0.12, bottom: config.volume ? 0.2 : 0.06 } },
       timeScale: {
-        borderColor: C.edge, timeVisible: !this.daily, secondsVisible: false, rightOffset: 4, minBarSpacing: 0.6,
+        borderColor: C.edge, timeVisible: !this.daily, secondsVisible: false, rightOffset: this.room, minBarSpacing: 0.6,
         tickMarkFormatter: (time: Time, type: number) => label(time, this.daily, TICKS[type] ?? TICKS[3]!),
       },
       localization: {
@@ -89,23 +98,51 @@ export class ChartEngine {
         timeFormatter: (time: Time) => label(time, this.daily, this.daily ? { weekday: "short", day: "numeric", month: "short", year: "numeric" } : { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }),
       },
       // On a phone a vertical swipe scrolls the page.
-      handleScroll: { vertTouchDrag: !touch },
+      ...this.handling(true),
+      kineticScroll: { mouse: true, touch: true },
     });
     const priceFormat = { type: "custom" as const, // The room for the volume under the prices would otherwise get negative prices on the scale.
       formatter: (v: number) => (v < 0 ? "" : price(v)), minMove: 0.01 };
     if (comparing || config.style === "lijn") this.main = this.chart.addSeries(LineSeries, { color: C.main, lineWidth: 2, priceFormat });
-    else if (config.style === "vlak") this.main = this.chart.addSeries(AreaSeries, { lineColor: C.main, topColor: "rgba(127,212,255,0.26)", bottomColor: "rgba(127,212,255,0.01)", lineWidth: 2, priceFormat });
+    else if (config.style === "vlak") this.main = this.chart.addSeries(AreaSeries, { lineColor: C.main, topColor: fade("accent", 0.38), bottomColor: fade("accent", 0), lineWidth: 2, priceFormat });
     else this.main = this.chart.addSeries(CandlestickSeries, { upColor: C.up, downColor: C.down, borderVisible: false, wickUpColor: C.up, wickDownColor: C.down, priceFormat });
     this.main.attachPrimitive(this.overlay);
+    if (config.cone && !comparing) this.main.applyOptions({
+      // The scale makes room for the band, which is not a series of its own.
+      autoscaleInfoProvider: (original: () => AutoscaleInfo | null) => {
+        const own = original();
+        const edges = this.overlay.cone.flatMap((c) => [c.low95, c.high95]);
+        if (!own?.priceRange || edges.length === 0) return own;
+        return { ...own, priceRange: { minValue: Math.min(own.priceRange.minValue, ...edges), maxValue: Math.max(own.priceRange.maxValue, ...edges) } };
+      },
+    });
     this.markers = createSeriesMarkers(this.main, []);
     if (comparing) this.compare = this.chart.addSeries(LineSeries, { color: C.compare, lineWidth: 2, priceFormat });
     this.build(comparing);
     this.chart.subscribeCrosshairMove(this.onMove);
     this.chart.subscribeClick(this.onClick);
+    this.overlay.volumeBetween = (from, to) => this.candles.reduce((sum, c) => (c.time >= from && c.time <= to ? sum + c.volume : sum), 0);
+    element.addEventListener("pointerdown", this.onDown, true);
+    element.addEventListener("touchstart", this.onTouch, { capture: true, passive: false });
+    element.addEventListener("pointermove", this.onHover);
+  }
+  private get room(): number {
+    return this.config.cone ? ROOM.cone : ROOM.normal;
+  }
+  private handling(on: boolean) {
+    return {
+      // On a phone a vertical swipe scrolls the page.
+      handleScroll: { mouseWheel: on, pressedMouseMove: on, horzTouchDrag: on, vertTouchDrag: on && !this.touch },
+      handleScale: { mouseWheel: on, pinch: on, axisPressedMouseMove: { time: on, price: on }, axisDoubleClickReset: { time: on, price: on } },
+    };
   }
 
   destroy(): void {
     cancelAnimationFrame(this.frame);
+    this.element.removeEventListener("pointerdown", this.onDown, true);
+    this.element.removeEventListener("touchstart", this.onTouch, true);
+    this.element.removeEventListener("pointermove", this.onHover);
+    this.release();
     this.chart.remove();
   }
 
@@ -126,13 +163,20 @@ export class ChartEngine {
       series.priceScale().applyOptions({ scaleMargins: { top: 0.83, bottom: 0 } });
       this.layers.push({
         series: series as ISeriesApi<SeriesType>, latest: [],
-        points: (cs) => join(cs, cs.map((c) => c.volume), (i) => (cs[i]!.close >= cs[i]!.open ? "rgba(58,212,144,0.32)" : "rgba(255,107,120,0.32)")),
+        points: (cs) => join(cs, cs.map((c) => c.volume), (i) => (cs[i]!.close >= cs[i]!.open ? fade("up", 0.3) : fade("down", 0.3))),
         legend: (v) => ({ label: "Vol", value: compact(v?.value) }),
       });
     }
     if (config.ema && !comparing)
       EMAS.forEach((length, i) =>
         this.line({ color: C.ema[i] }, 0, (cs) => join(cs, ema(closes(cs), length)), (v) => ({ label: `EMA ${length}`, value: price(v?.value), color: C.ema[i]! })));
+    if (config.bands && !comparing) {
+      const side = (key: "upper" | "middle" | "lower", options: object, legend?: Layer["legend"]) =>
+        this.line({ color: fade("soft", 0.75), ...options }, 0, (cs) => join(cs, bollinger(closes(cs)).map((b) => b?.[key])), legend);
+      side("upper", {}, (v) => ({ label: "Bollinger boven", value: price(v?.value), color: COLOR.soft }));
+      side("middle", { lineStyle: LineStyle.Dotted });
+      side("lower", {}, (v) => ({ label: "onder", value: price(v?.value), color: COLOR.soft }));
+    }
     if (config.vwap !== "uit" && !this.daily && !comparing) {
       const period = config.vwap;
       const points = (cs: Candle[], offset: number, color: string): Value[] => {
@@ -166,7 +210,7 @@ export class ChartEngine {
       const bars = this.chart.addSeries(HistogramSeries, { priceLineVisible: false, lastValueVisible: false, priceFormat: small }, at);
       this.layers.push({
         series: bars as ISeriesApi<SeriesType>, latest: [],
-        points: (cs) => { const m = macd(closes(cs)); return join(cs, m.map((x) => x.histogram), (i) => ((m[i]!.histogram ?? 0) >= 0 ? "rgba(58,212,144,0.5)" : "rgba(255,107,120,0.5)")); },
+        points: (cs) => { const m = macd(closes(cs)); return join(cs, m.map((x) => x.histogram), (i) => ((m[i]!.histogram ?? 0) >= 0 ? fade("up", 0.55) : fade("down", 0.55))); },
       });
       this.line({ color: C.main, priceFormat: small }, at, (cs) => join(cs, macd(closes(cs)).map((m) => m.macd)), (v) => ({ label: "MACD", value: num(v?.value), color: C.main }));
       this.line({ color: C.compare, priceFormat: small }, at, (cs) => join(cs, macd(closes(cs)).map((m) => m.signal)), (v) => ({ label: "Signaal", value: num(v?.value), color: C.compare }));
@@ -178,12 +222,13 @@ export class ChartEngine {
   setCandles(candles: Candle[]): void {
     this.candles = candles;
     this.overlay.times = candles.map((c) => c.time);
+    this.overlay.cone = this.config.cone ? coneOf(candles) : [];
     this.main.setData(candles.map((c) => this.bar(c)));
     this.drawLayers(true);
     this.setProfile();
     if (!this.fitted && candles.length > 0) {
       this.fitted = true;
-      this.chart.timeScale().setVisibleLogicalRange({ from: candles.length - Math.min(140, candles.length), to: candles.length + 4 });
+      this.chart.timeScale().setVisibleLogicalRange({ from: candles.length - Math.min(140, candles.length), to: candles.length + this.room });
     }
     this.legend();
   }
@@ -197,7 +242,10 @@ export class ChartEngine {
   set range(range) {
     if (!range || this.candles.length === 0) return;
     this.fitted = true;
-    this.chart.timeScale().setVisibleLogicalRange(range);
+    const end = this.candles.length;
+    // Makes room for the band when it was just switched on while looking at the latest candles.
+    const more = this.config.cone && range.to >= end - 3 && range.to < end + ROOM.cone - 2 ? end + ROOM.cone - range.to : 0;
+    this.chart.timeScale().setVisibleLogicalRange({ from: range.from + more, to: range.to + more });
   }
 
   private bar(c: Candle) {
@@ -267,8 +315,16 @@ export class ChartEngine {
     this.overlay.draft = null;
     this.overlay.redraw();
   }
+  setMagnet(on: boolean): void {
+    this.magnet = on;
+  }
+  setHidden(hidden: boolean): void {
+    this.overlay.hidden = hidden;
+    this.overlay.redraw();
+  }
   setDrawings(drawings: Drawing[], selected: string | null): void {
-    this.overlay.drawings = drawings;
+    // New prices may arrive while a drawing is being moved; the hand goes first.
+    if (!this.grab) this.overlay.drawings = drawings;
     this.overlay.selected = selected;
     for (const layer of this.anchors) this.chart.removeSeries(layer.series);
     this.anchors = (this.daily && this.config.tf !== "1D" ? [] : drawings).filter((d) => d.kind === "anchor").map((d) => {
@@ -284,39 +340,118 @@ export class ChartEngine {
     this.legend();
   }
 
-  private anchorAt(p: MouseEventParams): Anchor | null {
-    if (!p.point || (p.paneIndex ?? 0) !== 0) return null;
-    const value = this.main.coordinateToPrice(p.point.y);
-    const index = this.chart.timeScale().coordinateToLogical(p.point.x);
-    const times = this.overlay.times;
-    if (value === null || index === null || times.length < 2) return null;
-    const step = (times.at(-1)! - times[0]!) / (times.length - 1);
-    const time = index < 0 ? times[0]! + index * step : index >= times.length ? times.at(-1)! + (index - times.length + 1) * step : times[index]!;
-    return { time, price: value };
+  private get step(): number {
+    const { times } = this.overlay;
+    return times.length < 2 ? 0 : (times.at(-1)! - times[0]!) / (times.length - 1);
+  }
+  private timeAt(index: number): number {
+    const { times } = this.overlay;
+    const last = times.length - 1;
+    return index < 0 ? times[0]! + index * this.step : index > last ? times[last]! + (index - last) * this.step : times[Math.round(index)]!;
+  }
+  private indexAt(x: number): number | null {
+    return this.chart.timeScale().coordinateToLogical(x);
+  }
+  private anchorAt(point: { x: number; y: number } | undefined, pane = 0): Anchor | null {
+    if (!point || pane !== 0) return null;
+    const value = this.main.coordinateToPrice(point.y);
+    const index = this.indexAt(point.x);
+    if (value === null || index === null || this.overlay.times.length < 2) return null;
+    const near = this.main.coordinateToPrice(point.y + 14);
+    const reach = this.magnet && near !== null ? Math.abs(near - value) : 0;
+    return { time: this.timeAt(index), price: reach > 0 ? snap(value, this.candles[Math.round(index)], reach) : value };
   }
   private readonly onClick = (p: MouseEventParams): void => {
-    const at = this.anchorAt(p);
+    if (this.skipClick) return;
+    const at = this.anchorAt(p.point, p.paneIndex);
     if (!at) return;
-    if (!this.tool) return this.events.onSelect(this.overlay.hit(p.point!.x, p.point!.y, this.chart.timeScale().width()));
-    const draft = this.overlay.draft;
-    const done = (points: Anchor[]) => {
+    const { tool } = this;
+    if (!tool) return this.events.onSelect(this.overlay.hit(p.point!.x, p.point!.y, this.chart.timeScale().width(), this.touch ? 16 : 9));
+    const finish = (points: Anchor[]) => {
       this.overlay.draft = null;
-      this.events.onDraw({ id: crypto.randomUUID(), kind: this.tool!, points });
+      this.events.onDraw({ id: crypto.randomUUID(), kind: tool, points });
     };
-    if (this.tool === "anchor") return done([{ ...at, time: Math.min(at.time, this.overlay.times.at(-1)!) }]);
-    if (this.tool === "horizontal") return done([at]);
-    if (draft) return done([draft.points[0]!, at]);
-    this.overlay.draft = { id: "draft", kind: this.tool, points: [at, at] };
+    if (tool === "anchor") return finish([{ ...at, time: Math.min(at.time, this.overlay.times.at(-1)!) }]);
+    if (isPosition(tool)) return finish(startPosition(tool, at, this.candles, this.step));
+    const placed = [...(this.overlay.draft?.points.slice(0, -1) ?? []), at];
+    if (placed.length === CLICKS[tool]) return finish(placed);
+    this.overlay.draft = { id: "draft", kind: tool, points: [...placed, at] };
     this.overlay.redraw();
   };
   private readonly onMove = (p: MouseEventParams): void => {
     this.hover = typeof p.time === "number" ? p.time * 1000 : null;
-    if (this.overlay.draft) {
-      const at = this.anchorAt(p);
-      if (at) this.overlay.draft = { ...this.overlay.draft, points: [this.overlay.draft.points[0]!, at] };
+    const { draft } = this.overlay;
+    if (draft) {
+      const at = this.anchorAt(p.point, p.paneIndex);
+      if (at) this.overlay.draft = { ...draft, points: [...draft.points.slice(0, -1), at] };
     }
     this.legend();
   };
+
+  // --- Moving a drawing with the mouse or a finger
+  private gripAt(e: PointerEvent): { grip: Grip | null; x: number; y: number } {
+    const box = this.element.getBoundingClientRect();
+    const [x, y] = [e.clientX - box.left, e.clientY - box.top];
+    const inside = x < this.chart.timeScale().width() && y < this.chart.panes()[0]!.getHeight();
+    return { x, y, grip: inside && !this.tool ? this.overlay.grip(x, y, this.chart.timeScale().width(), e.pointerType !== "mouse") : null };
+  }
+  private readonly onHover = (e: PointerEvent): void => {
+    if (e.pointerType === "mouse" && !this.grab) this.element.toggleAttribute("data-grip", this.gripAt(e).grip !== null);
+  };
+  private readonly onDown = (e: PointerEvent): void => {
+    if (e.button !== 0 || this.grab) return;
+    const { grip, x, y } = this.gripAt(e);
+    const start = grip && this.overlay.drawings.find((d) => d.id === grip.id);
+    const [index, value] = [this.indexAt(x), this.main.coordinateToPrice(y)];
+    if (!grip || !start || index === null || value === null) return;
+    this.grab = { grip, start, from: { index, price: value }, moved: false, touch: e.pointerType !== "mouse" };
+    this.chart.applyOptions(this.handling(false));
+    window.addEventListener("pointermove", this.onDrag);
+    window.addEventListener("pointerup", this.onDrop);
+    window.addEventListener("pointercancel", this.onDrop);
+  };
+  /** Keeps the page from scrolling along with the drawing. */
+  private readonly onTouch = (e: TouchEvent): void => {
+    if (this.grab?.touch) e.preventDefault();
+  };
+  private readonly onDrag = (e: PointerEvent): void => {
+    if (!this.grab) return;
+    const { grip, start, from } = this.grab;
+    const box = this.element.getBoundingClientRect();
+    const point = { x: e.clientX - box.left, y: e.clientY - box.top };
+    const [index, value, at] = [this.indexAt(point.x), this.main.coordinateToPrice(point.y), this.anchorAt(point)];
+    if (index === null || value === null || !at) return;
+    if (index === from.index && Math.abs(value - from.price) < 1e-9) return;
+    this.grab.moved = true;
+    const shift = Math.round(index - from.index) * this.step;
+    let points = start.points.map((p, i) =>
+      grip.point === -1 ? { time: p.time + shift, price: p.price + value - from.price } : i === grip.point ? at : p);
+    // The left side of a position belongs to its entry, so the stop only moves up and down.
+    if (isPosition(start.kind)) points = keepOrder(start.kind, points, this.step);
+    if (start.kind === "anchor") points = points.map((p) => ({ ...p, time: Math.min(p.time, this.overlay.times.at(-1)!) }));
+    if (points.some((p) => p.price <= 0)) return;
+    const moved = { ...start, points };
+    this.overlay.drawings = this.overlay.drawings.map((d) => (d.id === start.id ? moved : d));
+    this.overlay.selected = start.id;
+    this.overlay.redraw();
+  };
+  private readonly onDrop = (): void => {
+    const { grab } = this;
+    this.release();
+    if (!grab?.moved) return;
+    this.skipClick = true;
+    setTimeout(() => (this.skipClick = false), 60);
+    const drawing = this.overlay.drawings.find((d) => d.id === grab.start.id);
+    this.events.onSelect(grab.start.id);
+    if (drawing) this.events.onChange(drawing);
+  };
+  private release(): void {
+    window.removeEventListener("pointermove", this.onDrag);
+    window.removeEventListener("pointerup", this.onDrop);
+    window.removeEventListener("pointercancel", this.onDrop);
+    if (this.grab) this.chart.applyOptions(this.handling(true));
+    this.grab = null;
+  }
 
   private legend(): void {
     const { candles, hover } = this;

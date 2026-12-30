@@ -109,7 +109,7 @@ export function CommandBar() {
         run(suggestions[active]?.value ?? (isName ? found[0]!.value : input));
       }}
     >
-      <span className="command-prompt" aria-hidden="true">›</span>
+      <span className="command-prompt" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M7 2.500a4.500 4.500 0 1 0 0 9a4.500 4.500 0 1 0 0-9M10.500 10.500 14 14" /></svg></span>
       <input
         ref={ref}
         role="combobox"

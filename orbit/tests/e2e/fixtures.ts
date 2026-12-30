@@ -108,3 +108,16 @@ export async function mockMarket(page: Page): Promise<Market> {
     trade: (symbol, price) => sockets.at(-1)!.send(JSON.stringify({ type: "trade", data: [{ s: symbol, p: price, t: NOW + 60_000, v: 100 }] })),
   };
 }
+
+/** Storage of this page alone, so tests that run at the same time cannot change each other's drawings. */
+export async function ownStorage(page: Page): Promise<void> {
+  let version = 0;
+  const sections: Record<string, { data: unknown; etag: string }> = {};
+  await page.route(/\/api\/state(\/|$)/, (r) => {
+    if (r.request().method() === "GET") return r.fulfill({ json: sections });
+    const { data } = r.request().postDataJSON() as { data: unknown };
+    const etag = String(++version);
+    sections[r.request().url().split("/").at(-1)!] = { data, etag };
+    return r.fulfill({ json: { etag } });
+  });
+}

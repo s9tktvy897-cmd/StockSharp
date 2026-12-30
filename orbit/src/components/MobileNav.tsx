@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Screen } from "../lib/commands";
 import { SCREENS, useView } from "../state/view";
 import { Dialog } from "./Dialog";
+import { Glider } from "./Glider";
 
 const ICONS: Record<string, string> = {
   markt: "M3 6h14M3 10h14M3 14h9",
@@ -27,6 +28,7 @@ export function MobileNav() {
   const others: Screen[] = SCREENS.map((s) => s.id).filter((id) => !["terminal", "nieuws", "portefeuille"].includes(id));
   return (
     <nav className="mobile-nav" aria-label="Hoofdmenu">
+      <Glider on={`${screen}/${mobileView}`} />
       {item("markt", "Markt", onTerminal && mobileView === "list", () => { useView.setState({ mobileView: "list" }); go("terminal"); })}
       {item("grafiek", "Aandeel", onTerminal && mobileView !== "list", () => { useView.setState({ mobileView: "chart" }); go("terminal"); })}
       {item("nieuws", "Nieuws", screen === "nieuws", () => go("nieuws"))}

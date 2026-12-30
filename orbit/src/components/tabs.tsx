@@ -171,7 +171,7 @@ export function AnalystTab({ symbol }: { symbol: string }) {
         </p>
         {targets && (
           <Dialog title={`Koersdoelen ${symbol}`} wide onClose={() => setTargets(false)}>
-            <div className="dialog-chart"><Widget name="advanced-chart" title={`Koersdoelen van ${symbol}`} settings={{ autosize: true, symbol, interval: "D", timezone: "Europe/Amsterdam", theme: "dark", style: "1", backgroundColor: "#0b121d", studies: ["STD;Price%1Target"], hide_top_toolbar: true, save_image: false }} /></div>
+            <div className="dialog-chart"><Widget name="advanced-chart" title={`Koersdoelen van ${symbol}`} settings={{ autosize: true, symbol, interval: "D", timezone: "Europe/Amsterdam", theme: "dark", style: "1", backgroundColor: "#0e1638", studies: ["STD;Price%1Target"], hide_top_toolbar: true, save_image: false }} /></div>
           </Dialog>
         )}
       </section>

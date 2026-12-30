@@ -5,10 +5,12 @@ export type FeedOptions = {
   getUrl(): Promise<string>;
   onTrades(symbol: string, trades: Trade[]): void;
   onState(state: FeedState): void;
+  /** The source refuses something while the connection itself stays open. */
+  onRefusal?(message: string): void;
   maxSymbols?: number;
   random?: () => number;
 };
-type Raw = { type?: string; data?: { s?: unknown; p?: unknown; t?: unknown; v?: unknown }[] };
+type Raw = { type?: string; msg?: unknown; data?: { s?: unknown; p?: unknown; t?: unknown; v?: unknown }[] };
 
 /**
  * The live feed. It connects again by itself, waiting longer after each failure. Connections that keep closing
@@ -127,6 +129,7 @@ export class LiveSocket {
     } catch {
       return;
     }
+    if (message.type === "error") return this.o.onRefusal?.(String(message.msg ?? "onbekende fout").slice(0, 200));
     if (message.type !== "trade" || !Array.isArray(message.data)) return;
     const bySymbol = new Map<string, Trade[]>();
     for (const { s, p, t, v } of message.data) {

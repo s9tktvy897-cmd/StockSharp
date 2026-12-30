@@ -1,8 +1,4 @@
-import "@fontsource/saira-semi-condensed/latin-400.css";
-import "@fontsource/saira-semi-condensed/latin-500.css";
-import "@fontsource/saira-semi-condensed/latin-600.css";
-import "@fontsource/iosevka/latin-400.css";
-import "@fontsource/iosevka/latin-600.css";
+import "@fontsource-variable/geist/wght.css";
 import "./styles/base.css";
 import "./styles/shell.css";
 import "./styles/screens.css";

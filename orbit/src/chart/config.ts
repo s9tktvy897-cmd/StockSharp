@@ -13,9 +13,15 @@ export type ChartConfig = {
   vwap: VwapPeriod | "uit";
   /** Shows trading before the opening and after the close. */
   extended: boolean;
+  /** Bollinger bands. */
+  bands: boolean;
+  /** The area in which the price usually stayed over the next 30 candles. */
+  cone: boolean;
+  /** Equal percentages get equal height. */
+  log: boolean;
 };
 export const DEFAULT_CHART: ChartConfig = {
-  tf: "1D", style: "candles", ema: true, rsi: false, macd: false, volume: true, profile: false, vwap: "uit", extended: false,
+  tf: "1D", style: "candles", ema: true, rsi: false, macd: false, volume: true, profile: false, vwap: "uit", extended: false, bands: false, cone: false, log: false,
 };
 
 export type ChartCell = { symbol: string | null; config: ChartConfig };
@@ -38,6 +44,9 @@ export function readConfig(value: unknown): ChartConfig {
     volume: flag(v.volume, d.volume),
     profile: flag(v.profile, d.profile),
     extended: flag(v.extended, d.extended),
+    bands: flag(v.bands, d.bands),
+    cone: flag(v.cone, d.cone),
+    log: flag(v.log, d.log),
   };
 }
 

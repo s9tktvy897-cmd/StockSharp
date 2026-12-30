@@ -8,6 +8,7 @@ import { SCREENS, useView } from "../state/view";
 import { ClockStrip } from "./Clocks";
 import { CommandBar } from "./CommandBar";
 import { Dialog } from "./Dialog";
+import { Glider } from "./Glider";
 import { Mark } from "./Mark";
 import { MobileNav } from "./MobileNav";
 import { Guard, Loading } from "./Panel";
@@ -76,15 +77,15 @@ const FEED_TEXT: Record<FeedState, string> = {
   uit: "Live uit", verbinden: "Verbinden", live: "Live", wacht: "Geen live koersen", geweigerd: "Geen live koersen",
 };
 function FeedStatus() {
-  const { feed, perSecond, problem } = useFeed();
-  const reason = problem ?? {
+  const { feed, quiet, refusal, perSecond, problem } = useFeed();
+  const reason = problem ?? (refusal ? `Finnhub weigert een deel van de live koersen: ${refusal}` : null) ?? (quiet ? "De live verbinding staat open, maar er komt niets binnen. Ik vraag de koersen daarom steeds opnieuw op." : null) ?? {
     uit: "De live verbinding staat uit.", verbinden: "Bezig met verbinden.", live: "Koersen komen live binnen.",
     wacht: "Ik probeer het zo opnieuw. Tot die tijd vraag ik de koersen steeds opnieuw op.",
     geweigerd: "De verbinding wordt steeds verbroken. Waarschijnlijk is de app ook op een ander apparaat open: de gratis sleutel staat één live verbinding toe.",
   }[feed];
   return (
-    <span className="sync feed" data-state={feed === "live" ? "bewaard" : feed === "verbinden" ? "laden" : "wacht"} title={reason} role="status">
-      {FEED_TEXT[feed]}{feed === "live" && <small aria-hidden="true"> {perSecond}/s</small>}
+    <span className="sync feed" data-state={feed === "live" && !quiet && !refusal ? "bewaard" : feed === "verbinden" ? "laden" : "wacht"} title={reason} role="status">
+      {quiet ? "Live is stil" : FEED_TEXT[feed]}{feed === "live" && !quiet && <small aria-hidden="true"> {perSecond}/s</small>}
     </span>
   );
 }
@@ -128,6 +129,7 @@ export function Shell({ onLogout }: { onLogout: () => Promise<void> }) {
       </header>
       <ClockStrip />
       <nav className="tabs" aria-label="Schermen">
+        <Glider on={screen} />
         {SCREENS.map((s) => (
           <button key={s.id} type="button" aria-current={s.id === screen ? "page" : undefined} onClick={() => go(s.id)}>
             {s.key && <span aria-hidden="true">{s.key}</span>}

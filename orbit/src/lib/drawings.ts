@@ -1,7 +1,20 @@
-export type DrawingKind = "horizontal" | "trend" | "fib" | "anchor";
+export type DrawingKind = "horizontal" | "trend" | "ray" | "channel" | "rect" | "fib" | "measure" | "long" | "short" | "forecast" | "anchor";
 export type Anchor = { time: number; price: number };
 export type Drawing = { id: string; kind: DrawingKind; points: Anchor[] };
 
+/** How many places the user clicks, and how many points are kept. A position keeps its entry, target and stop. */
+export const CLICKS: Record<DrawingKind, number> = { horizontal: 1, anchor: 1, long: 1, short: 1, trend: 2, ray: 2, rect: 2, fib: 2, measure: 2, forecast: 2, channel: 3 };
+export const pointCount = (kind: DrawingKind): number => (isPosition(kind) ? 3 : CLICKS[kind]);
+export const isPosition = (kind: DrawingKind): kind is "long" | "short" => kind === "long" || kind === "short";
+
+/** Saved drawings come from the server or a backup file, so every field is checked. */
+export function isDrawing(value: unknown): value is Drawing {
+  const d = value as Partial<Drawing> | null;
+  return (
+    typeof d === "object" && d !== null && typeof d.id === "string" && typeof d.kind === "string" && Object.hasOwn(CLICKS, d.kind) &&
+    Array.isArray(d.points) && d.points.length === pointCount(d.kind) && d.points.every((p) => Number.isFinite(p?.time) && Number.isFinite(p?.price))
+  );
+}
 export const FIB_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1] as const;
 
 /** Prices of the retracement levels: 0 at the end of the move, 1 at its start. */

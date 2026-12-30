@@ -36,6 +36,18 @@ export function rsi(values: readonly number[], length = 14): (number | null)[] {
   });
 }
 
+export type Band = { upper: number; middle: number; lower: number };
+/** Bollinger bands: the simple average, and two standard deviations above and below it. */
+export function bollinger(values: readonly number[], length = 20, width = 2): (Band | null)[] {
+  return values.map((_, i) => {
+    if (i < length - 1) return null;
+    const part = values.slice(i - length + 1, i + 1);
+    const middle = part.reduce((a, b) => a + b, 0) / length;
+    const far = width * Math.sqrt(part.reduce((sum, v) => sum + (v - middle) ** 2, 0) / length);
+    return { upper: middle + far, middle, lower: middle - far };
+  });
+}
+
 export type Macd = { macd: number | null; signal: number | null; histogram: number | null };
 
 export function macd(values: readonly number[], fast = 12, slow = 26, smooth = 9): Macd[] {

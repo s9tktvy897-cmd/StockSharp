@@ -1,5 +1,6 @@
 import { type ReactNode, useMemo, useRef } from "react";
 import { useInsiders } from "../api/company";
+import { COLOR } from "../chart/colors";
 import type { Mark } from "../chart/engine";
 import { classify, perDay } from "../lib/insiders";
 import { Detail, QuoteHead } from "../components/Detail";
@@ -57,7 +58,7 @@ export function Terminal() {
     const kind = classify(t.code, t.planned);
     // One dot per day and side, however many people traded.
     if (all.find((o) => o.date === t.date && classify(o.code, o.planned) === kind) !== t) return [];
-    return kind === "aankoop" || kind === "verkoop" ? [{ time: Date.parse(`${t.date}T16:00:00Z`), above: kind === "verkoop", color: kind === "aankoop" ? "#7fd4ff" : "#f5a524" }] : [];
+    return kind === "aankoop" || kind === "verkoop" ? [{ time: Date.parse(`${t.date}T16:00:00Z`), above: kind === "verkoop", color: kind === "aankoop" ? COLOR.accent : COLOR.gold }] : [];
   }), [insiders]);
   const change = (next: Partial<Layout>) => update("layout", (all) => ({ ...all, terminal: { ...layout, ...next } }));
   const swap = (a: string, b: string) =>
@@ -78,7 +79,7 @@ export function Terminal() {
     <div
       className="terminal"
       data-mobile={mobileView}
-      style={{ gridTemplateColumns: `${layout.left}px 5px minmax(0, 1fr) 5px ${layout.right}px` }}
+      style={{ gridTemplateColumns: `${layout.left}px 8px minmax(0, 1fr) 8px ${layout.right}px` }}
     >
       {panels[layout.order[0]!]}
       <Splitter label="Breedte linkerkolom" value={layout.left} min={260} max={760} direction={1} onChange={(left) => change({ left })} />

@@ -7,16 +7,31 @@ nergens orders plaatsen en geeft geen koop- of verkoopadvies.
 
 | Fase | Stand |
 |---|---|
-| 1. Basis | Klaar, maar nog niet live op Netlify: daar is jouw account voor nodig |
-| 2. Kern | Klaar. Koersen, zoeken en de eigen grafiek getest met de echte bronnen. De live verbinding alleen nog met nagebootste antwoorden |
+| 1. Basis | Klaar en live op Netlify |
+| 2. Kern | Klaar. Koersen, zoeken en de eigen grafiek werken op de live site |
 | 3. Nieuws en bedrijf | Klaar en getest met de echte bronnen |
 | 4. Markt | Klaar en getest met de echte bronnen |
 | 5. Diepgang | Klaar. Getest met de echte bronnen, ook de onderdelen met koershistorie. Alleen Wikipedia is nog niet getest |
 | 6. Persoonlijk | Klaar. Portefeuille in dollar en euro met de dagkoers van de ECB, het effect van de dollar apart, verdeling en samenhang |
-| 7. Wereldbol en afwerking | Klaar. Nieuws op de bol getest met de echte bron. Nog niet op een echte iPhone bekeken |
-| 8. Eindcontrole | Tests, snelheid, toegankelijkheid en beveiliging gecontroleerd op deze computer. Wat overblijft: live op Netlify en een echte iPhone |
+| 7. Wereldbol en afwerking | Klaar. Nieuws op de bol getest met de echte bron. Bekeken op een echte iPhone |
+| 8. Eindcontrole | Tests, snelheid, toegankelijkheid en beveiliging gecontroleerd |
+| 9. Nieuw uiterlijk en hulpmiddelen | Klaar. Donkerblauw glas, een tekenbalk naast de grafiek, posities, prognose en bandbreedte |
 
 Een scherm zonder aangesloten bron zegt dat ook. Er staan nergens verzonnen koersen of berichten.
+
+## Hulpmiddelen in de grafiek
+
+De tekenbalk staat links van de grafiek, op de telefoon eronder. Tik een tekening aan om hem te verslepen, aan een rondje
+te trekken of te wissen.
+
+- **Longpositie en shortpositie:** tik op de plek van je instap. ORBIT zet een stop op twee keer de gemiddelde
+  beweging per candle en een doel op twee keer die afstand. Pas ze aan door te trekken of te typen. Op de kaart staan de
+  verhouding tussen winst en verlies, het aantal aandelen bij je rekening en risico, en hoe het afliep.
+- **"Hoe vaak lukte dit eerder?"** telt voor elke eerdere candle of het doel of de stop het eerst werd geraakt. Raakt één
+  candle beide, dan telt dat als stop. Dit is het verleden en geen kans voor de toekomst. Kosten tellen niet mee.
+- **Prognose:** teken zelf waar je de koers verwacht. De kaart telt hoe vaak zo'n beweging eerder voorkwam.
+- **Bandbreedte** (onder Indicatoren): waar de koers in 68% en 95% van de eerdere gevallen bleef, tot 30 candles vooruit.
+- Verder: trendlijn, straal, kanaal, Fibonacci, rechthoek, meten, VWAP vanaf een candle, magneet, Bollinger en log-schaal.
 
 ## Op je eigen computer draaien
 
@@ -36,7 +51,9 @@ Een scherm zonder aangesloten bron zegt dat ook. Er staan nergens verzonnen koer
    `ORBIT_SESSION_SECRET` toe, met de waarden uit `npm run wachtwoord`. Vink aan dat ze geheim zijn.
 5. Start een nieuwe deploy. Wijzigingen in environment variables werken pas na een nieuwe deploy.
 
-Bijwerken gaat daarna vanzelf bij elke wijziging in de gekozen branch.
+Zo'n gekoppelde site werkt zichzelf daarna bij na elke wijziging in de gekozen branch. De huidige live site
+(`orbit-terminal-7k3q`) is niet aan GitHub gekoppeld: Claude heeft hem geüpload, dus elke nieuwe versie moet opnieuw
+geüpload worden.
 
 **Op je iPhone:** open de site in Safari, tik op Deel en kies **Zet op beginscherm**.
 
@@ -96,6 +113,7 @@ het apparaat dat als laatste opslaat.
 - De gratis sleutel van Finnhub staat één live verbinding tegelijk toe. Is de app op je laptop én je telefoon open,
   dan krijgt één van de twee geen live koersen. Die vraagt de koersen dan steeds opnieuw op. Een telefoon die 20
   seconden niet in beeld is, geeft de verbinding terug.
+- Komt er 30 seconden niets binnen terwijl de beurs open is, dan staat er "Live is stil" en vraagt ORBIT de koersen zelf op.
 - Er zijn hooguit 50 live aandelen tegelijk. Wat op het scherm staat, gaat voor.
 - De grafiek gebruikt data van alle beurzen tot 15 minuten geleden. Het laatste stuk komt van één beurs (IEX), dus het
   volume is daar te laag. De grafiek zegt dat met `IEX-SCHATTING`.

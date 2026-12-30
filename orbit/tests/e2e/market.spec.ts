@@ -33,6 +33,19 @@ test("the feed connects again after it was cut", async ({ page }) => {
   await expect(page.locator(".feed")).toHaveAttribute("data-state", "bewaard");
 });
 
+test("a live connection that stays silent is not called live", async ({ page }) => {
+  const market = await mockMarket(page);
+  await login(page, "/?s=NVDA");
+  await expect(page.locator(".feed")).toContainText("Live");
+  market.sockets[0]!.send(JSON.stringify({ type: "error", msg: "Subscribing to too many symbols" }));
+  await expect(page.locator(".feed")).toHaveAttribute("title", /too many symbols/);
+  await page.clock.runFor(35_000);
+  await expect(page.locator(".feed")).toContainText("Live is stil");
+  market.trade("NVDA", 107);
+  await page.clock.runFor(2_000);
+  await expect(page.locator(".feed")).not.toContainText("stil");
+});
+
 test("a chart keeps its lines and choices after reloading", async ({ page }) => {
   await mockMarket(page);
   await login(page, "/?s=NVDA");
@@ -81,9 +94,11 @@ for (const size of Object.keys(SIZES) as Size[])
     await shoot(page, `m-${size}-compare`);
     await page.goto("/grafieken?s=NVDA");
     await page.getByRole("button", { name: size === "telefoon" ? "2" : "4", exact: true }).click();
-    await page.getByRole("button", { name: "RSI" }).first().click();
-    await page.getByRole("button", { name: "MACD" }).first().click();
-    await page.getByRole("button", { name: "Profiel" }).first().click();
+    await page.getByRole("button", { name: /^Indicatoren/ }).first().click();
+    await page.getByRole("switch", { name: "RSI" }).click();
+    await page.getByRole("switch", { name: "MACD" }).click();
+    await page.getByRole("switch", { name: "Profiel" }).click();
+    await page.keyboard.press("Escape");
     await page.waitForTimeout(500);
     await expectFits(page);
     await shoot(page, `m-${size}-charts`);

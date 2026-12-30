@@ -25,7 +25,7 @@ export function Login({ problem, onDone }: { problem: string | undefined; onDone
 
   return (
     <main className="login">
-      <form className="login-box corners" onSubmit={submit}>
+      <form className="login-box" onSubmit={submit}>
         <h1>
           <Mark size={34} />
           {BRAND.name}
