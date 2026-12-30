@@ -19,7 +19,8 @@ nergens orders plaatsen en geeft geen koop- of verkoopadvies.
 | 10. Extra onderzoek | Opties, schuld, jaarverslagen, leenbaarheid, bijgestelde verwachtingen en geld in het systeem. SEC en FRED getest met echte cijfers. De opties en leenbaarheid van Alpaca nog niet |
 | 11. Opbouw en wereldbol | Klaar. Marktmonitor boven de grafiek, gegevens rechts, tabblad Live, aardbol met satellietbeelden en nieuws in kleur |
 | 12. Functies van een Bloomberg-terminal | Macro, Fondsen, Overnames, Begrippen, tabblad Relaties, en grote blokken in het tabblad Live |
-| 13. Satelliet en Energie | Hitte en nachtlichten van NASA, vliegpassagiers van de TSA en stroomverbruik van de EIA. Cijferdatums komen nu uit het bericht van het bedrijf zelf |
+| 13. Satelliet en Energie | Hitte en nachtlichten van NASA en stroomverbruik van de EIA. Cijferdatums komen nu uit het bericht van het bedrijf zelf |
+| 14. Live nieuws en Kansen | Nieuws komt vanzelf binnen en werkt cijferdatums meteen bij. Nieuw scherm met aandelen die hard kunnen bewegen. De server start sneller |
 
 Een scherm zonder aangesloten bron zegt dat ook. Er staan nergens verzonnen koersen of berichten.
 
@@ -49,7 +50,7 @@ Typ ze in de zoekbalk. Met "bij een aandeel" zet je het symbool ervoor, zoals `N
 | `HFS` | Fondsen |
 | `MARB` | Overnames |
 | `ECTR`, `CCRV`, `YAS`, `DEBT` | Macro |
-| `SATELLIET`, `ENERGIE` | Eigen woorden van ORBIT, dus geen codes van Bloomberg |
+| `KANSEN`, `SATELLIET`, `ENERGIE` | Eigen woorden van ORBIT, dus geen codes van Bloomberg |
 | `AGENDA`, `SRCH`, `PORT`, `BMAP` | Agenda (bij Bloomberg `ECO`), Screener, Portefeuille, Wereld |
 
 `ECO`, `IP`, `SI`, `FA` en `OWN` zijn ook symbolen van echte bedrijven. Los getypt openen ze dus dat bedrijf.
@@ -110,8 +111,9 @@ Start daarna een nieuwe deploy en kies in de app **Instellingen** en **Verbindin
 - De sessie is een ondertekende cookie (`HttpOnly`, `Secure`, `SameSite=Strict`) van 14 dagen. Een nieuw
   wachtwoord maakt alle oude sessies ongeldig.
 - Na 5 mislukte pogingen in een kwartier wordt een adres geblokkeerd. Netlify begrenst ook het aantal per minuut.
-- Elke functie behalve inloggen weigert verzoeken zonder sessie. Een test controleert dat voor elk bestand
-  in `netlify/functions`, dus ook voor nieuwe. Alleen `daily-log` en `warm`
+- Elke functie behalve inloggen weigert verzoeken zonder sessie. Alles behalve inloggen loopt via één
+  functie (`api`), want elke losse functie moet apart opstarten. Een test controleert de weigering voor elk bestand in
+  `netlify/functions` en `server/routes`, dus ook voor nieuwe. Alleen `daily-log` en `warm`
   hebben geen sessie: Netlify start die zelf en ze hebben geen adres.
 - **De sleutel van Finnhub komt in je browser.** De live verbinding van Finnhub accepteert de sleutel alleen in het
   adres, dus je browser moet hem kennen. Je krijgt hem alleen na inloggen, en hij blijft alleen in het geheugen.
@@ -167,13 +169,23 @@ het apparaat dat als laatste opslaat.
   dus die ontbreekt. Meldingen op papier zijn niet te lezen.
 - Bezoeken aan Wikipedia: tijdens het bouwen weigerde Wikipedia de verzoeken, omdat er te veel van hetzelfde adres kwamen.
   Of het op Netlify werkt, blijkt daar pas. Zo niet, dan staat de reden in het tabblad Waarom.
+- **Live nieuws:** ORBIT vraagt elke 20 seconden wat er nieuw is. Is New York dicht, dan elke minuut, en op de achtergrond elke 3
+  minuten. Bronnen: Alpaca (Benzinga), Finnhub, NOS en de meldingen die bedrijven net bij de SEC inleverden. Gaat het over
+  cijfers van een aandeel uit je lijsten, dan krijg je een melding en worden datum en cijfers opnieuw opgehaald, ook na 5 en
+  30 minuten. De bron zelf kan later zijn dan het nieuws. Het schema kost ongeveer 200 verzoeken per uur.
+- **Kansen:** toont waar veel beweging in zit, niet welke kant het op gaat. Sterke stijgingen en dalingen komen ongeveer even
+  vaak voor. In het eigen onderzoek (`equity-research/reports/research/EINDRAPPORT_2026-10-10.md`) verdiende geen enkele
+  selectie aantoonbaar geld na kosten. ORBIT schrijft elke lijst na sluiting op en telt vijf beursdagen later hoe hij afliep.
+- **Gratis pakket van Netlify:** 300 punten per maand voor alles samen. Een nieuwe versie live zetten kost er volgens Netlify 15.
+  Zijn ze op, dan kan de site tot de volgende maand stil liggen. Zet daarom wijzigingen gebundeld live.
 - **Satelliet:** hitte van de laatste 24 uur (NASA FIRMS), geteld binnen het kader op de kaart. Onzekere metingen tellen
   niet mee. NASA geeft gratis geen oude dagen, dus ORBIT schrijft de aantallen zelf elke dag op en weet na een week wat
   normaal is. Wolken verlagen het aantal. De foto's lopen één tot drie dagen achter.
-- **Energie:** vergelijkt met dezelfde weekdagen een jaar eerder (52 weken). De TSA werkt de passagiers op werkdagen bij.
+- **Energie:** vergelijkt met dezelfde weekdagen een jaar eerder (52 weken).
   De EIA is de energiedienst van de Amerikaanse overheid en loopt ongeveer een dag achter.
 - **Cijferdatums:** staat de datum in een bericht van het bedrijf, dan zie je "Bevestigd" of "Volgens" met de bron. Anders
-  staat er "Geschat", want de kalender van Finnhub gokt soms. Het nieuws toont eerst alleen de laatste dagen.
+  staat er "Geschat", want de kalender van Finnhub gokt soms. Bij je eigen aandelen toont ORBIT de gok pas als het nieuws is
+  doorzocht. Van de grootste andere bedrijven zoekt de server elke vier uur een paar datums op. Het nieuws toont eerst alleen de laatste dagen.
 - Nieuws op de wereldbol komt van GDELT. Een computer kiest daar het onderwerp, de kleur en de plaats, dus dat gaat soms mis.
 - De beelden van de aarde zijn van NASA (Blue Marble en Black Marble, vrij van rechten), uit het pakket three-globe (MIT). De
   lichtgrens is die van dit moment. Wolken staan er niet op, want daar is geen actuele bron voor. Zonder WebGL komt er een gewone kaart.

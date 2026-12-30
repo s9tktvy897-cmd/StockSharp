@@ -9,7 +9,11 @@ export type NewsItem = {
   url: string;
   lang: "nl" | "en";
   symbols: string[];
+  /** It is about results or their date, so the figures of this company may have changed. */
+  results?: true;
 };
+/** `tag` stands for this set of reports: with the same tag nothing is new, and `items` stays empty. */
+export type Live = { items: NewsItem[]; tag: string; problems: string[]; checkedAt: number };
 export type NewsAnswer = { items: NewsItem[]; problems: string[] };
 
 export type Profile = {

@@ -1,4 +1,4 @@
-/** Signs of the real economy: heat seen by satellites, electricity and air passengers. */
+/** Signs of the real economy: heat seen by satellites and electricity. */
 export type HeatRegion = { id: string; name: string; note: string; box: [west: number, south: number, east: number, north: number]; symbols: string[] };
 /** Areas where fire or flaring says something about a market. `symbols`: shares and funds that have to do with it. */
 export const HEAT_REGIONS: readonly HeatRegion[] = [
@@ -42,7 +42,6 @@ export const GRIDS: readonly SeriesInfo[] = [
   { id: "SOCO", name: "Zuiden (Southern)", symbols: ["SO"] },
   { id: "TVA", name: "Tennessee Valley", symbols: [] },
 ];
-export const PASSENGERS: SeriesInfo = { id: "TSA", name: "Vliegpassagiers", symbols: ["DAL", "UAL", "AAL", "LUV"] };
-/** One value per day from `start` on. Electricity in megawatt hours, passengers in people. */
+/** One value per day from `start` on. In megawatt hours. */
 export type Energy = { start: string; series: { id: string; values: (number | null)[] }[]; problems: string[]; fetchedAt: number };
 export type Hours = { id: string; hours: { time: number; value: number }[]; fetchedAt: number };

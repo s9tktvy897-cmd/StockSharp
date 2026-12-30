@@ -1,17 +1,15 @@
 import { useMemo, useState } from "react";
-import { type Energy, GRIDS, PASSENGERS, type SeriesInfo } from "../../shared/signals";
+import { type Energy, GRIDS, type SeriesInfo } from "../../shared/signals";
 import { useEnergy, useHours } from "../api/company";
 import { Panel } from "../components/Panel";
 import { Await, Source } from "../components/tabs";
-import { type Summary, byYear, dayAt, meanOf, summarize, weeks } from "../lib/energy";
-import { compact, day, direction, num, pct, time } from "../lib/format";
+import { type Summary, byYear, dayAt, summarize, weeks } from "../lib/energy";
+import { day, direction, num, pct, time } from "../lib/format";
 import { useView } from "../state/view";
 
 type Row = SeriesInfo & { values: (number | null)[]; sum: Summary };
-const INFO = [...GRIDS, PASSENGERS];
-const isPeople = (id: string) => id === PASSENGERS.id;
-/** Electricity in gigawatt hours, from a thousand on in terawatt hours; passengers in millions. */
-const show = (id: string, v: number) => (isPeople(id) ? `${num(v / 1e6, 2)} mln.` : v >= 1e6 ? `${num(v / 1e6, 2)} TWh` : `${num(v / 1e3, 0)} GWh`);
+/** In gigawatt hours, from a thousand on in terawatt hours. */
+const show = (v: number) => (v >= 1e6 ? `${num(v / 1e6, 2)} TWh` : `${num(v / 1e3, 0)} GWh`);
 const MONTHS = ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
 
 function Line({ values, className = "" }: { values: readonly number[]; className?: string }) {
@@ -29,7 +27,7 @@ function Table({ rows, chosen, choose }: { rows: Row[]; chosen: string; choose(i
         <tbody>{rows.map(({ id, name, sum }) => (
           <tr key={id} data-chosen={id === chosen || undefined} onClick={() => choose(id)}>
             <th scope="row"><button type="button" aria-pressed={id === chosen}>{name}</button></th>
-            <td><Line values={sum.spark} /></td><td>{show(id, sum.last)}</td>{cell(sum.week)}{cell(sum.month)}{cell(sum.yearToDate)}{cell(sum.threeYears)}
+            <td><Line values={sum.spark} /></td><td>{show(sum.last)}</td>{cell(sum.week)}{cell(sum.month)}{cell(sum.yearToDate)}{cell(sum.threeYears)}
             <td>{sum.place === null ? "–" : <span className="place" role="img" aria-label={`${num(sum.place * 100, 0)}% van laag naar hoog`}><i style={{ left: `${sum.place * 100}%` }} /></span>}</td>
           </tr>
         ))}</tbody>
@@ -63,7 +61,7 @@ function Years({ row, start }: { row: Row; start: string }) {
         <div className="year-chart"><svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label={`${row.name}: ${now.year} tegenover de jaren ervoor`}>
           {older.map((y, i) => <path key={y.year} d={line(y.values)} data-back={older.length - i} />)}
           <path d={line(now.values)} data-back={0} />
-        </svg><span>{show(row.id, high)}</span><span>{show(row.id, low)}</span></div>
+        </svg><span>{show(high)}</span><span>{show(low)}</span></div>
         {before && gaps.some((g) => g !== null) && (
           <div className="year-gaps" role="img" aria-label={`Verschil per dag met ${before.year}`}><svg viewBox="0 0 366 40" preserveAspectRatio="none">
             {gaps.map((g, i) => g !== null && <rect key={i} x={i} width="1.05" y={g > 0 ? 20 - (g / top) * 19 : 20} height={(Math.abs(g) / top) * 19} data-dir={direction(g)} />)}
@@ -152,47 +150,25 @@ function HourGrid({ id }: { id: string }) {
   );
 }
 
-function Passengers({ row, start }: { row: Row; start: string }) {
-  const from = Math.max(0, row.sum.end - 149);
-  const bars = row.values.slice(from, row.sum.end + 1);
-  const top = Math.max(...bars.map((v) => v ?? 0));
-  const mean = bars.map((_, i) => meanOf(row.values, from + i, 7));
-  return (
-    <div className="pad flights">
-      <dl className="facts">
-        <div><dt>{day(dayAt(start, row.sum.end))}</dt><dd>{show(row.id, row.sum.last)}</dd></div><div><dt>7 dagen, op een jaar</dt><dd data-dir={direction(row.sum.week)}>{pct(row.sum.week, 1)}</dd></div><div><dt>Dit jaar</dt><dd data-dir={direction(row.sum.yearToDate)}>{pct(row.sum.yearToDate, 1)}</dd></div>
-      </dl>
-      <svg viewBox={`0 0 ${bars.length} 100`} preserveAspectRatio="none" role="img" aria-label="Vliegpassagiers per dag, 150 dagen, met het gemiddelde van 7 dagen">
-        {bars.map((v, i) => v !== null && <rect key={i} x={i + 0.15} width="0.7" y={100 - (v / top) * 96} height={(v / top) * 96} />)}
-        <polyline points={mean.flatMap((v, i) => (v === null ? [] : [`${i + 0.5},${100 - (v / top) * 96}`])).join(" ")} />
-      </svg>
-      <p className="hint">Mensen door de controle op Amerikaanse vliegvelden, 150 dagen. De lijn is het gemiddelde van 7 dagen. Hoogste dag: {compact(top)}.</p>
-    </div>
-  );
-}
-
 function View({ data }: { data: Energy }) {
-  const rows = useMemo(() => INFO.flatMap((info): Row[] => {
+  const rows = useMemo(() => GRIDS.flatMap((info): Row[] => {
     const values = data.series.find((s) => s.id === info.id)?.values;
     const sum = values && summarize(values, data.start);
     return values && sum ? [{ ...info, values, sum }] : [];
   }), [data]);
   const [wanted, choose] = useState("US48");
   const row = rows.find((r) => r.id === wanted) ?? rows[0]!;
-  const people = rows.find((r) => isPeople(r.id));
-  const power = rows.some((r) => !isPeople(r.id));
   return (
-    <div className="energy" data-power={power || undefined}>
-      <Panel id="energie-tabel" title="Stroom en reizigers tegenover hun eigen verleden" meta="Verandering op dezelfde weekdagen een jaar eerder">
+    <div className="energy">
+      <Panel id="energie-tabel" title="Stroomverbruik tegenover het eigen verleden" meta="Verandering op dezelfde weekdagen een jaar eerder">
         {data.problems.map((p) => <p key={p} className="notice">{p}</p>)}
         <Table rows={rows} chosen={row.id} choose={choose} />
-        <div className="pad"><Source name="EIA en TSA" at={data.fetchedAt}>Meer stroom kan groei betekenen, maar ook kou of hitte. Feestdagen vallen niet elk jaar op dezelfde weekdag.</Source></div>
+        <div className="pad"><Source name="EIA" at={data.fetchedAt}>Meer stroom kan groei betekenen, maar ook kou of hitte. Feestdagen vallen niet elk jaar op dezelfde weekdag.</Source></div>
       </Panel>
       <Panel id="energie-jaren" title={row.name} meta="Dit jaar tegenover de drie ervoor"><Years key={row.id} row={row} start={data.start} /></Panel>
       <Panel id="energie-weken" title="Tweeënvijftig weken"><Weeks rows={rows} start={data.start} chosen={row.id} choose={choose} /></Panel>
-      {power && <Panel id="energie-plek" title="Deze maand en deze week"><Scatter rows={rows} chosen={row.id} choose={choose} /></Panel>}
-      {power && <Panel id="energie-uren" title="Verbruik per uur" meta={isPeople(row.id) ? "Heel de VS" : row.name}><HourGrid id={isPeople(row.id) ? "US48" : row.id} /></Panel>}
-      {people && <Panel id="energie-vliegen" title="Vliegpassagiers per dag"><Passengers row={people} start={data.start} /></Panel>}
+      <Panel id="energie-plek" title="Deze maand en deze week"><Scatter rows={rows} chosen={row.id} choose={choose} /></Panel>
+      <Panel id="energie-uren" title="Verbruik per uur" meta={row.name}><HourGrid id={row.id} /></Panel>
     </div>
   );
 }
@@ -200,5 +176,5 @@ function View({ data }: { data: Energy }) {
 export default function EnergyScreen() {
   const query = useEnergy();
   if (query.data) return <View data={query.data} />;
-  return <div className="single"><Panel id="energie-tabel" title="Stroom en reizigers"><Await query={query} title="Deze cijfers kunnen niet laden">{() => null}</Await></Panel></div>;
+  return <div className="single"><Panel id="energie-tabel" title="Stroomverbruik"><Await query={query} title="Deze cijfers kunnen niet laden">{() => null}</Await></Panel></div>;
 }

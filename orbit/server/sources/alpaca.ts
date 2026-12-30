@@ -88,15 +88,16 @@ export async function olderCandles(symbol: string, key: PlanKey, before: number)
 }
 
 export const newYorkDay = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" });
+export const toRows = (bars: readonly RawBar[]): DailyRow[] => bars.flatMap((r): DailyRow[] => {
+  const c = toCandle(r);
+  return c ? [[newYorkDay.format(c.time), c.open, c.high, c.low, c.close, c.volume, finite(r.vw)]] : [];
+});
 /** A good year of days for several shares, all exchanges, at least 15 minutes old. With the VWAP of each day. */
 export async function daily(symbols: readonly string[], now = Date.now()): Promise<Record<string, DailyRow[]>> {
   const list = [...symbols].sort();
   return cached(`daily/${list.join()}`, 5 * 60_000, async () => {
     const found = await manyBars(list, "1Day", "sip", now - 400 * DAY, now - SIP_DELAY);
-    return Object.fromEntries([...found].map(([symbol, rows]) => [symbol, rows.flatMap((r): DailyRow[] => {
-      const c = toCandle(r);
-      return c ? [[newYorkDay.format(c.time), c.open, c.high, c.low, c.close, c.volume, finite(r.vw)]] : [];
-    })]));
+    return Object.fromEntries([...found].map(([symbol, rows]) => [symbol, toRows(rows)]));
   }, now);
 }
 

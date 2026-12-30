@@ -30,7 +30,7 @@ export function NewsList({ stories, seenUntil, empty }: { stories: Story[]; seen
                 {seenUntil !== undefined && s.time > seenUntil && <b>Nieuw</b>}
                 <span>{s.source}</span>
                 {s.also.map((a) => <External key={a.source} href={a.url}>ook bij {a.source}</External>)}
-                {s.symbols.map((x) => <button key={x} className="link" type="button" onClick={() => useView.getState().select(x, { screen: "terminal", tab: "nieuws" })}>{x}</button>)}
+                {s.symbols.slice(0, 6).map((x) => <button key={x} className="link" type="button" onClick={() => useView.getState().select(x, { screen: "terminal", tab: "nieuws" })}>{x}</button>)}
               </p>
             </div>
           </li>

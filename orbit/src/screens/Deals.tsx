@@ -1,23 +1,19 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import type { Deal } from "../../shared/markets";
 import { useDaily, useDeals } from "../api/company";
 import { External } from "../components/External";
 import { Panel } from "../components/Panel";
+import { type Shown, useShownPrices } from "../components/prices";
 import { Await } from "../components/tabs";
 import { dateTime, day, num, pct, price } from "../lib/format";
 import { room } from "../lib/deals";
-import { NEW_YORK, marketStatus, wallClock } from "../lib/marketHours";
-import { quoteStatus } from "../lib/quoteStatus";
-import { isStreaming, watchSymbols } from "../state/feed";
-import { useQuotes } from "../state/quotes";
 import { useView } from "../state/view";
 
 const EXTRA = { aandelen: "plus aandelen", recht: "plus recht op latere betaling" } as const;
 const FORM: Record<string, string> = { "SC 14D9": "Reactie op het bod", DEFM14A: "Oproep tot stemmen", PREM14A: "Voorlopige oproep", DEFM14C: "Bericht aan aandeelhouders", PREM14C: "Voorlopig bericht" };
 const open = (symbol: string) => useView.getState().select(symbol, { screen: "terminal", tab: "waarom" });
 
-type Price = { last: number; label: string };
-function Table({ deals, prices }: { deals: Deal[]; prices: Map<string, Price> }) {
+function Table({ deals, prices }: { deals: Deal[]; prices: Map<string, Shown> }) {
   const [sort, setSort] = useState<"filed" | "room">("filed");
   const list = sort === "filed" ? deals : [...deals].sort((a, b) => (room(b, prices.get(b.symbol)?.last) ?? -999) - (room(a, prices.get(a.symbol)?.last) ?? -999));
   return (
@@ -54,18 +50,10 @@ export default function DealsScreen() {
     return [all.filter((d) => d.cash !== null), all.filter((d) => d.cash === null)];
   }, [query.data]);
   const symbols = useMemo(() => cash.map((d) => d.symbol), [cash]);
-  const key = symbols.join();
   // One question gives the prices of all exchanges, fifteen minutes old. The newest offers also get a live price.
   const daily = useDaily(symbols);
-  useEffect(() => watchSymbols(symbols.slice(0, 12)), [key]); // eslint-disable-line
-  const quotes = useQuotes(symbols);
-  const { phase } = marketStatus(NEW_YORK, Date.now());
-  const prices = useMemo(() => new Map(symbols.flatMap((s): [string, Price][] => {
-    const quote = quotes.get(s);
-    const row = daily.data?.get(s)?.at(-1);
-    if (quote && (!row || wallClock(quote.time, NEW_YORK.zone).day >= row.day)) return [[s, { last: quote.last, label: `${quoteStatus({ ...quote, streaming: isStreaming(s) }, phase, Date.now())}, ${dateTime(quote.time)}` }]];
-    return row ? [[s, { last: row.close, label: `${phase === "open" ? "VERTRAAGD" : "SLOTKOERS"}, ${day(row.day)}` }]] : [];
-  })), [quotes, daily.data, key, phase]); // eslint-disable-line
+  const closes = useMemo(() => new Map([...(daily.data ?? [])].flatMap(([s, rows]) => { const row = rows.at(-1); return row ? [[s, { day: row.day, close: row.close }] as const] : []; })), [daily.data]);
+  const prices = useShownPrices(symbols, closes);
   return (
     <div className="single">
       <Panel id="overnames" title="Overnames" meta="Bod tegenover de koers van nu">

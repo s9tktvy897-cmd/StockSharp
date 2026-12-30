@@ -153,7 +153,7 @@ export type SecFiling = Filing & { accession: string; document: string };
 /** The latest filings of a company: about a thousand, which is a year or more. */
 export const filings = async (symbol: string): Promise<{ cik: string; list: SecFiling[] }> => {
   const cik = await cikOf(symbol);
-  const list = await cached(`filings/${cik}`, 10 * 60_000, async () => {
+  const list = await cached(`filings/${symbol}`, 3 * 60_000, async () => {
     const { filings: { recent: r } } = await secJson<{ filings: { recent: Recent } }>(`https://data.sec.gov/submissions/CIK${cik}.json`);
     return r.form.map((form, i): SecFiling => {
       const accession = r.accessionNumber[i]!;

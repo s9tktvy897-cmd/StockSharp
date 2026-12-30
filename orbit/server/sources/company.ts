@@ -3,6 +3,7 @@ import { SYMBOL } from "../../shared/market.ts";
 import { blobCached } from "../blobcache.ts";
 import { cached } from "../cache.ts";
 import { httpsUrl } from "../text.ts";
+import { checked, correct, remember } from "./announced.ts";
 import { finnhub } from "./finnhub.ts";
 import { recentCompanyNews } from "./news.ts";
 import { announcedDate, settle, usualHour } from "./reportDate.ts";
@@ -52,14 +53,30 @@ function toDates(raw: RawCalendar): EarningsDate[] {
 }
 
 /** From a week ago up to four weeks ahead, for all companies. The source cuts off long periods, so it is asked week by week. */
-export const earningsCalendar = (): Promise<{ dates: EarningsDate[]; fetchedAt: number }> => blobCached(`earnings-v2/${day(Date.now())}`, 2 * HOURS, async () => {
+const calendar = (): Promise<{ dates: EarningsDate[]; fetchedAt: number }> => blobCached(`earnings-v2/${day(Date.now())}`, HOURS / 2, async () => {
   const now = Date.now();
   const weeks = await Promise.all([-1, 0, 1, 2, 3].map((w) =>
     finnhub<RawCalendar>("/calendar/earnings", { from: day(now + w * 7 * 24 * HOURS), to: day(now + (w * 7 + 6) * 24 * HOURS) })));
   return { dates: weeks.flatMap(toDates).sort((a, b) => a.date.localeCompare(b.date) || (b.revenueEstimate ?? 0) - (a.revenueEstimate ?? 0)), fetchedAt: now };
 });
 
-export const nextEarnings = (symbol: string): Promise<EarningsDate | null> => cached(`next-earnings/${symbol}`, HOURS, async () => {
+/** The calendar, with the days that companies announced themselves where ORBIT found them. */
+export async function earningsCalendar(): Promise<{ dates: EarningsDate[]; fetchedAt: number }> {
+  const [all, known] = await Promise.all([calendar(), checked().catch(() => [])]);
+  return { ...all, dates: correct(all.dates, known, Date.now()) };
+}
+/** The largest companies whose day was not looked up in the last two days. By Netlify itself, a few at a time. */
+export async function confirmDates(count: number): Promise<string[]> {
+  const now = Date.now();
+  const [all, known] = await Promise.all([calendar(), checked().catch(() => [])]);
+  const recent = new Set(known.filter((c) => now - c.at < 48 * HOURS).map((c) => c.symbol));
+  const due = [...new Set(all.dates.filter((d) => d.date >= day(now) && (d.revenueEstimate ?? 0) > 1e9 && !recent.has(d.symbol)).map((d) => d.symbol))].slice(0, count);
+  // One after the other: they share one limit per minute with the open app.
+  for (const symbol of due) await nextEarnings(symbol).catch(() => null);
+  return due;
+}
+
+export const nextEarnings = (symbol: string): Promise<EarningsDate | null> => cached(`next-earnings/${symbol}`, HOURS / 2, async () => {
   const now = Date.now();
   const today = day(now);
   const [raw, news, about, accepted] = await Promise.all([
@@ -68,7 +85,9 @@ export const nextEarnings = (symbol: string): Promise<EarningsDate | null> => ca
     filings(symbol).then(({ list }) => list.filter((f) => f.items.includes("2.02")).map((f) => f.accepted), () => []),
   ]);
   const done = new Set((raw.earningsCalendar ?? []).filter((r) => finite(r.epsActual) !== null).map((r) => String(r.date)));
-  return settle(toDates(raw).map((d) => ({ ...d, reported: done.has(d.date) })), announcedDate(news, about?.profile?.name ?? symbol, symbol, today), symbol, today, usualHour(accepted));
+  const next = settle(toDates(raw).map((d) => ({ ...d, reported: done.has(d.date) })), announcedDate(news, about?.profile?.name ?? symbol, symbol, today), symbol, today, usualHour(accepted));
+  await remember(symbol, next).catch(() => {});
+  return next;
 });
 
 type RawRating = Record<"period", string> & Record<"strongBuy" | "buy" | "hold" | "sell" | "strongSell", number>;

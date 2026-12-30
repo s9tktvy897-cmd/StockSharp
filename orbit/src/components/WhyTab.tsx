@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useMemo } from "react";
-import type { Filing } from "../../shared/ownership";
+import { describe8K } from "../../shared/ownership";
 import { useAnalysts, useAttention, useCompany, useDaily, useFilings, useNewsOf } from "../api/company";
 import { type Day, SPLIT_MIN_DAYS, changeOver, mean, reactions, seasonality, splitMove } from "../lib/analysis";
 import { compact, date, day, direction, num, pct, time } from "../lib/format";
@@ -12,14 +12,6 @@ import { Bars } from "./Bars";
 import { External } from "./External";
 import { useCandles } from "./LiveChart";
 import { Loading } from "./Panel";
-
-/** Items of an 8-K that a reader can use; the numbers are those of the SEC. */
-export const ITEMS: Record<string, string> = {
-  "1.01": "belangrijk contract", "1.02": "contract beëindigd", "1.03": "faillissement", "1.05": "cyberincident", "2.01": "overname of verkoop afgerond", "2.02": "resultaten", "2.03": "nieuwe schuld",
-  "2.05": "kosten van een herstructurering", "2.06": "afwaardering", "3.01": "waarschuwing over de notering", "3.02": "verkoop van aandelen", "4.02": "eerdere cijfers onbetrouwbaar",
-  "5.01": "andere eigenaar", "5.02": "wijziging in de leiding", "5.03": "wijziging van de statuten", "5.07": "uitslag aandeelhoudersvergadering", "7.01": "toelichting voor beleggers", "8.01": "overig nieuws",
-};
-export const describe8K = (f: Filing): string => f.items.flatMap((i) => ITEMS[i] ?? []).join(", ") || "melding";
 
 const dayOf = (ms: number) => wallClock(ms, NEW_YORK.zone).day;
 const Row = ({ label, value, scale, children }: { label: string; value: number; scale: number; children?: ReactNode }) => (

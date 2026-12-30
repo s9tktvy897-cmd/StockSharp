@@ -11,6 +11,7 @@ import type { Config, Context } from "@netlify/functions";
 import { setEnvironmentContext } from "@netlify/blobs";
 import { BlobsServer } from "@netlify/blobs/server";
 import { parse } from "smol-toml";
+import { match } from "../server/router.ts";
 
 const root = join(import.meta.dirname, "..");
 const dist = join(root, "dist");
@@ -29,24 +30,13 @@ setEnvironmentContext({
   uncachedEdgeURL: `http://localhost:${blobsPort}`,
 } as Parameters<typeof setEnvironmentContext>[0]);
 
-type Route = { path: string; methods: string[] | null; handler: (r: Request, c: Context) => Promise<Response> };
+type Route = { path: string; excluded: string[]; methods: string[] | null; handler: (r: Request, c: Context) => Promise<Response> };
 const routes: Route[] = [];
 const folder = join(root, "netlify", "functions");
 for (const file of readdirSync(folder).filter((f) => f.endsWith(".mts"))) {
   const module = (await import(pathToFileURL(join(folder, file)).href)) as { default: Route["handler"]; config: Config };
   const methods = module.config.method ? [module.config.method].flat() : null;
-  for (const path of [module.config.path ?? []].flat()) routes.push({ path, methods, handler: module.default });
-}
-
-function match(pattern: string, path: string): Record<string, string> | null {
-  const [a, b] = [pattern.split("/"), path.split("/")];
-  if (a.length !== b.length) return null;
-  const params: Record<string, string> = {};
-  for (const [i, part] of a.entries()) {
-    if (part.startsWith(":")) params[part.slice(1)] = decodeURIComponent(b[i]!);
-    else if (part !== b[i]) return null;
-  }
-  return params;
+  for (const path of [module.config.path ?? []].flat()) routes.push({ path, excluded: [module.config.excludedPath ?? []].flat(), methods, handler: module.default });
 }
 
 type Toml = { headers: { for: string; values: Record<string, string> }[] };
@@ -61,7 +51,7 @@ createServer(async (req, res) => {
   if (url.pathname.startsWith("/api/")) {
     for (const route of routes) {
       const params = match(route.path, url.pathname);
-      if (!params || (route.methods && !route.methods.includes(req.method as never))) continue;
+      if (!params || route.excluded.includes(url.pathname) || (route.methods && !route.methods.includes(req.method as never))) continue;
       const request = new Request(url, {
         method: req.method,
         headers: new Headers(Object.entries(req.headers).flatMap(([k, v]) => (v === undefined ? [] : [[k, String(v)] as [string, string]]))),

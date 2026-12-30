@@ -34,9 +34,10 @@ const salt = randomBytes(16);
 const HASH = `scrypt:16384:8:1:${salt.toString("base64url")}:${scryptSync(PASSWORD, salt, 32, { N: 16384 }).toString("base64url")}`;
 const SECRET = randomBytes(32).toString("base64url");
 const FOLDER = new URL("../../netlify/functions/", import.meta.url);
+const ROUTES = new URL("../../server/routes/", import.meta.url);
 
 type Fn = (req: Request, context: Context) => Promise<Response>;
-const load = async (file: string) => ((await import(/* @vite-ignore */ new URL(file, FOLDER).pathname)) as { default: Fn }).default;
+const load = async (file: string) => ((await import(/* @vite-ignore */ new URL(file, file.endsWith(".mts") ? FOLDER : ROUTES).pathname)) as { default: Fn }).default;
 const context = (params: Record<string, string> = {}, ip = "1.2.3.4") => ({ params, ip }) as unknown as Context;
 const request = (path: string, method = "GET", body?: unknown, headers: Record<string, string> = {}) =>
   new Request(`https://orbit.test${path}`, { method, headers, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
@@ -85,7 +86,22 @@ describe("functions", () => {
     const { config } = (await import(new URL(file, FOLDER).href)) as { config: object };
     expect(Object.keys(config)).toEqual(["schedule"]);
   });
-  it.each(files.filter((f) => f !== "login.mts" && !SCHEDULED.includes(f)))("%s refuses a request without a session", async (file) => {
+  const parts = readdirSync(ROUTES).filter((f) => f !== "index.ts");
+  it("puts every part of the server in the one function", async () => {
+    const { MODULES } = await import("../../server/routes/index.ts");
+    const all = await Promise.all(parts.map((f) => import(/* @vite-ignore */ new URL(f, ROUTES).pathname) as Promise<{ config: unknown }>));
+    expect(MODULES.map((m) => m.config)).toHaveLength(parts.length);
+    for (const m of all) expect(MODULES.map((x) => x.config)).toContain(m.config);
+  });
+  it("finds the part for an address, and has its own answer for an unknown one", async () => {
+    const api = await load("api.mts");
+    const put = await api(request("/api/state/notes", "PUT", { data: { a: 1 } }, cookie()), context());
+    expect(put.status).toBe(200);
+    expect(await (await api(request("/api/state", "GET", undefined, cookie()), context())).json()).toMatchObject({ notes: { data: { a: 1 } } });
+    for (const [path, method, status] of [["/api/niets", "GET", 404], ["/api/session", "PUT", 404], ["/api/company/NVDA", "GET", 404], ["/api/company/%E0%A4%A/next", "GET", 404], ["/api/company/x/next", "GET", 400]] as const)
+      expect([path, (await api(request(path, method, method === "PUT" ? {} : undefined, cookie()), context())).status]).toEqual([path, status]);
+  });
+  it.each([...files.filter((f) => f !== "login.mts" && !SCHEDULED.includes(f)), ...parts])("%s refuses a request without a session", async (file) => {
     const fn = await load(file);
     for (const headers of [{} as Record<string, string>, { cookie: `${COOKIE_NAME}=abc.def` }]) {
       const res = await fn(request("/api/x", "GET", undefined, headers), context());
@@ -100,7 +116,7 @@ describe("functions", () => {
     const right = await login(request("/api/login", "POST", { password: PASSWORD }), context());
     const set = right.headers.get("set-cookie")!;
     for (const part of ["HttpOnly", "Secure", "SameSite=Strict"]) expect(set).toContain(part);
-    const session = await load("session.mts");
+    const session = await load("session.ts");
     expect((await session(request("/api/session", "GET", undefined, { cookie: set.split(";")[0]! }), context())).status).toBe(200);
   });
   it("stops guessing, even when the sixth guess is right", async () => {
@@ -116,11 +132,11 @@ describe("functions", () => {
   });
   it("says so when it is not configured", async () => {
     vi.stubEnv("ORBIT_SESSION_SECRET", "");
-    const res = await (await load("session.mts"))(request("/api/session"), context());
+    const res = await (await load("session.ts"))(request("/api/session"), context());
     expect(res.status).toBe(503);
   });
   it("saves state and never overwrites a newer version", async () => {
-    const state = await load("state.mts");
+    const state = await load("state.ts");
     const put = (body: unknown, section = "notes") =>
       state(request(`/api/state/${section}`, "PUT", body, cookie()), context({ section }));
     const { etag } = (await (await put({ data: { a: 1 } })).json()) as { etag: string };

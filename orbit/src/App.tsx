@@ -6,18 +6,22 @@ import { Login } from "./components/Login";
 import { Shell } from "./components/Shell";
 import { startAlerts } from "./state/alertEngine";
 import { startFeed } from "./state/feed";
+import { startLive } from "./state/live";
 import { clearLocal, startSync } from "./state/user";
 
+const INSIDE = "orbit-in";
 type Session = { state: "check" } | { state: "out"; problem?: string } | { state: "in" };
 
 export function App() {
-  const [session, setSession] = useState<Session>({ state: "check" });
+  // Whoever was logged in on this device sees the app at once, with the lists that are kept here. Every answer of the
+  // server still needs a valid session: the first refusal leads to the login screen.
+  const [session, setSession] = useState<Session>({ state: localStorage.getItem(INSIDE) ? "in" : "check" });
   const queries = useQueryClient();
 
   const enter = useCallback(() => {
-    restore(queries);
+    localStorage.setItem(INSIDE, "1");
     setSession({ state: "in" });
-  }, [queries]);
+  }, []);
   const check = useCallback(() => {
     api("/session").then(
       enter,
@@ -30,12 +34,13 @@ export function App() {
   }, [enter]);
 
   useEffect(() => {
-    setNoSessionHandler(() => setSession({ state: "out" }));
-    check();
+    setNoSessionHandler(() => { localStorage.removeItem(INSIDE); setSession({ state: "out" }); });
+    if (!localStorage.getItem(INSIDE)) check();
   }, [check]);
   useEffect(() => {
     if (session.state !== "in") return;
-    const stops = [startSync(), startFeed(), startAlerts(), startKeeping(queries)];
+    restore(queries);
+    const stops = [startSync(), startFeed(), startAlerts(), startLive(queries), startKeeping(queries)];
     return () => stops.forEach((stop) => stop());
   }, [session.state, queries]);
 
@@ -46,6 +51,7 @@ export function App() {
       // Without the server the cookie stays, so being logged out would only be an appearance.
       if (!(error instanceof RequestError && error.status === 401)) throw error;
     }
+    localStorage.removeItem(INSIDE);
     clearLocal();
     forgetFigures();
     queries.clear();

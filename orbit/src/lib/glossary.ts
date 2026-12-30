@@ -68,9 +68,10 @@ export const GLOSSARY: readonly TermGroup[] = [
     { name: "Warmtekracht", text: "Hoeveel hitte een satelliet op een plek ziet, in megawatt. Affakkelen bij olievelden en branden vallen op.", source: "NASA FIRMS", at: { screen: "satelliet" } },
     { name: "Nachtlichten", text: "Hoeveel licht een land 's nachts geeft. Meer licht wijst vaak op meer bedrijvigheid, minder op stroomuitval of oorlog.", source: "NASA GIBS", at: { screen: "satelliet" } },
     { name: "Stroomverbruik", text: "Hoeveel stroom de VS gebruikt. Groeit het, dan draaien fabrieken en datacenters harder, of het is erg koud of warm.", source: "EIA", at: { screen: "energie" } },
-    { name: "Vliegpassagiers", text: "Hoeveel mensen op Amerikaanse vliegvelden door de controle gaan. Een snelle maat voor reizen en uitgeven.", source: "TSA", at: { screen: "energie" } },
   ] },
   { title: "Gebeurtenissen", terms: [
+    { name: "Relatief volume", text: "Hoeveel er vandaag wordt verhandeld tegenover een normale dag op hetzelfde moment. Bij 3× is er drie keer zoveel handel, vaak door nieuws.", formula: "volume tot nu ÷ (gemiddelde van 20 dagen × deel van de dag)", source: ALP, at: { screen: "kansen" } },
+    { name: "Sterke beweging", text: "Hoe vaak een aandeel het afgelopen jaar binnen vijf beursdagen minstens 10% steeg of daalde. Het zegt niet welke kant het nu op gaat.", source: ALP, at: { screen: "kansen" } },
     { name: "Ruimte bij een overname", text: "Het verschil tussen het bod en de koers. Hoe groter, hoe minder zeker beleggers zijn dat de overname doorgaat, of hoe langer het nog duurt.", formula: "bod ÷ koers − 1", source: SEC, at: { screen: "overnames" } },
     { name: "8-K", text: "De melding die een bedrijf binnen vier werkdagen moet doen bij belangrijk nieuws, zoals cijfers of een nieuwe topman.", source: SEC, at: { tab: "waarom" } },
     { name: "10-K", text: "Het jaarverslag dat elk Amerikaans beursbedrijf bij de SEC inlevert.", source: SEC, at: { tab: "jaarverslag" } },

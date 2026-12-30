@@ -3,6 +3,8 @@ import { useGeneralNews, useNewsOf } from "../api/company";
 import { NewsList } from "../components/NewsList";
 import { Loading, Message, Panel } from "../components/Panel";
 import { type NewsFilter, filterNews, mergeNews, newest } from "../lib/news";
+import { useLive } from "../state/live";
+import { time } from "../lib/format";
 import { useUser } from "../state/user";
 import { useView } from "../state/view";
 
@@ -12,6 +14,12 @@ const MAX_SYMBOLS = 15;
 /** Not a number of hours, but "as short as possible". */
 const NEWEST = -1;
 const NONE: NewsFilter = { source: "", lang: "", hours: NEWEST, text: "" };
+
+/** Proof that the list is alive, also when nothing new came in. */
+function Checked() {
+  const { checkedAt, problem } = useLive();
+  return <span className="live-check" data-on={checkedAt !== null && !problem ? true : undefined} title={problem ?? undefined}>{checkedAt ? `Live, gekeken om ${time(checkedAt, true)}` : "Live nieuws start"}</span>;
+}
 
 export default function News() {
   const { symbol, listId } = useView();
@@ -38,7 +46,7 @@ export default function News() {
 
   return (
     <div className="single">
-      <Panel id="nieuws" title="Nieuws" meta={stream === "aandeel" ? symbol : stream === "lijst" ? list?.name : "Finnhub en NOS"}>
+      <Panel id="nieuws" title="Nieuws" meta={stream === "aandeel" ? symbol : stream === "lijst" ? list?.name : <Checked />}>
         <div className="toolbar">
           <span className="group" role="group" aria-label="Stroom">
             {STREAMS.map(([id, label]) => <button key={id} type="button" aria-pressed={stream === id} onClick={() => { setStream(id); setFilter(NONE); }}>{label}</button>)}

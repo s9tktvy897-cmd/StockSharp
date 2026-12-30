@@ -1,4 +1,4 @@
-import { type ExchangeId, addDays, calendarComplete, earlyCloseName, holidayName, isTradingDay, isWeekend } from "./holidays";
+import { type ExchangeId, addDays, calendarComplete, earlyCloseName, holidayName, isTradingDay, isWeekend } from "./holidays.ts";
 
 export type Phase = "open" | "voorbeurs" | "nabeurs" | "nacht" | "lunch" | "gesloten";
 type Span = { phase: Exclude<Phase, "gesloten">; from: number; to: number };

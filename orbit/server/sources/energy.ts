@@ -1,29 +1,12 @@
-import { type Energy, GRIDS, type Hours, PASSENGERS } from "../../shared/signals.ts";
+import { type Energy, GRIDS, type Hours } from "../../shared/signals.ts";
 import { blobCached } from "../blobcache.ts";
 import { env } from "../env.ts";
 import { ApiError } from "../http.ts";
-import { getJson, getText, requireKey } from "./upstream.ts";
+import { getJson, requireKey } from "./upstream.ts";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 type Days = Record<string, number>;
-
-/** The site of the TSA has a table per year with a day and a number of people. */
-export function parsePassengers(html: string): Days {
-  const cells = [...html.matchAll(/<td[^>]*>\s*(?:<[^>]+>\s*)*([^<]*)/g)].map((m) => m[1]!.trim());
-  const out: Days = {};
-  cells.forEach((cell, i) => {
-    const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(cell);
-    const people = Number((cells[i + 1] ?? "").replaceAll(",", ""));
-    if (m && people > 0) out[`${m[3]}-${m[1]!.padStart(2, "0")}-${m[2]!.padStart(2, "0")}`] = people;
-  });
-  return out;
-}
-const TSA = "https://www.tsa.gov/travel/passenger-volumes";
-const passengers = (year: number, thisYear: number): Promise<Days> => blobCached(`tsa-v1/${year}`, year === thisYear ? 4 * HOUR : 7 * DAY, async () => {
-  const days = parsePassengers(await getText("TSA", year === thisYear ? TSA : `${TSA}/${year}`));
-  return Object.fromEntries(Object.entries(days).filter(([day]) => day.startsWith(String(year))));
-});
 
 type EiaRow = { period?: string; respondent?: string; value?: string | number | null };
 type EiaAnswer = { response?: { data?: EiaRow[] } };
@@ -70,17 +53,14 @@ export async function energy(): Promise<Energy> {
   const start = `${years[0]}-01-01`;
   const end = now.toISOString().slice(0, 10);
   const problems: string[] = [];
-  const whole = async <T,>(load: (year: number) => Promise<T>): Promise<T[]> => {
-    const parts = await Promise.allSettled(years.map(load));
-    const failed = parts.find((p) => p.status === "rejected");
-    if (failed) problems.push(failed.reason instanceof ApiError ? failed.reason.message : "Een bron antwoordt niet.");
-    return parts.flatMap((p) => (p.status === "fulfilled" ? [p.value] : []));
-  };
-  const [power, people] = await Promise.all([whole((y) => demand(y, thisYear)), whole((y) => passengers(y, thisYear))]);
-  const series = [...GRIDS.map((g) => ({ id: g.id, days: Object.assign({}, ...power.map((p) => p[g.id] ?? {})) as Days })), { id: PASSENGERS.id, days: Object.assign({}, ...people) as Days }]
+  const parts = await Promise.allSettled(years.map((y) => demand(y, thisYear)));
+  const failed = parts.find((p) => p.status === "rejected");
+  if (failed) problems.push(failed.reason instanceof ApiError ? failed.reason.message : "De EIA antwoordt niet.");
+  const power = parts.flatMap((p) => (p.status === "fulfilled" ? [p.value] : []));
+  const series = GRIDS.map((g) => ({ id: g.id, days: Object.assign({}, ...power.map((p) => p[g.id] ?? {})) as Days }))
     .filter((s) => Object.keys(s.days).length > 0).map((s) => ({ id: s.id, values: toSeries(s.days, start, end) }));
   if (series.length === 0) throw new ApiError(502, "SOURCE_DOWN", problems[0] ?? "Er zijn nu geen cijfers.");
-  return { start, series, problems: [...new Set(problems)], fetchedAt: Date.now() };
+  return { start, series, problems, fetchedAt: Date.now() };
 }
 
 export function toHours(rows: readonly EiaRow[]): Hours["hours"] {

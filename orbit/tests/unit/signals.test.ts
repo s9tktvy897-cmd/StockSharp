@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { HEAT_REGIONS, type Hot } from "../../shared/signals.ts";
-import { byGrid, parsePassengers, toHours, toSeries } from "../../server/sources/energy.ts";
+import { byGrid, toHours, toSeries } from "../../server/sources/energy.ts";
 import { countHeat, normalOf, parseHeat, pointsToDraw } from "../../server/sources/heat.ts";
 import { YEAR, byYear, meanOf, overYear, summarize, weeks } from "../../src/lib/energy.ts";
 import { coordinates, fit, layers, toLat, toLon, toX, toY } from "../../src/lib/tiles.ts";
@@ -59,10 +59,7 @@ describe("map", () => {
   });
 });
 
-describe("electricity and passengers", () => {
-  it("reads the table of the TSA", () => {
-    expect(parsePassengers('<tr><td class="x">12/9/2026</td> <td class="x"> 2,744,738 </td></tr><tr><td>1/2/2026</td><td></td></tr>')).toEqual({ "2026-12-09": 2_744_738 });
-  });
+describe("electricity", () => {
   it("reads the answers of the EIA, with numbers as text", () => {
     expect(byGrid([{ period: "2027-01-01", respondent: "PJM", value: "2000000" }, { period: "2027-01-02", respondent: "PJM", value: null }])).toEqual({ PJM: { "2027-01-01": 2_000_000 } });
     expect(toHours([{ period: "2027-01-01T05", value: 9 }, { period: "2027-01-01T04", value: "8" }, { period: "x", value: 1 }])).toEqual([{ time: Date.parse("2027-01-01T04:00:00Z"), value: 8 }, { time: Date.parse("2027-01-01T05:00:00Z"), value: 9 }]);

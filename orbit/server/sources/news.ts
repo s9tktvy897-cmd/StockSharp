@@ -1,9 +1,12 @@
+import { createHash } from "node:crypto";
 import { XMLParser } from "fast-xml-parser";
-import type { NewsAnswer, NewsItem } from "../../shared/company.ts";
+import type { Live, NewsAnswer, NewsItem } from "../../shared/company.ts";
 import { cached } from "../cache.ts";
 import { ApiError } from "../http.ts";
 import { httpsUrl, plainText } from "../text.ts";
+import { latestNews, newsAbout } from "./alpacaNews.ts";
 import { finnhub } from "./finnhub.ts";
+import { notices } from "./notices.ts";
 import { getText } from "./upstream.ts";
 
 type RawNews = { id?: number; datetime?: number; headline?: string; summary?: string; source?: string; url?: string; related?: string };
@@ -35,26 +38,44 @@ export function parseRss(xml: string, source: string): NewsItem[] {
 
 const failure = (e: unknown) => (e instanceof ApiError ? e.message : "Een nieuwsbron antwoordt niet.");
 
+const newestFirst = (items: readonly NewsItem[]) => [...items].sort((a, b) => b.time - a.time);
 /** One broken source never hides the others. */
-export async function generalNews(): Promise<NewsAnswer> {
-  const jobs = [
-    cached("news/general", 120_000, async () => fromFinnhub(await finnhub<RawNews[]>("/news", { category: "general" }))),
-    ...FEEDS.map((f) => cached(`rss/${f.url}`, 300_000, async () => parseRss(await getText(f.name, f.url), f.name))),
-  ];
+async function gather(jobs: readonly Promise<NewsItem[]>[]): Promise<NewsAnswer> {
   const results = await Promise.allSettled(jobs);
-  const items = results.flatMap((r) => (r.status === "fulfilled" ? r.value : [])).sort((a, b) => b.time - a.time);
-  return { items, problems: results.flatMap((r) => (r.status === "rejected" ? [failure(r.reason)] : [])) };
+  return {
+    items: newestFirst(results.flatMap((r) => (r.status === "fulfilled" ? r.value : []))).map(mark),
+    problems: results.flatMap((r) => (r.status === "rejected" ? [failure(r.reason)] : [])),
+  };
 }
 
+const RESULTS = /\b(earnings|results|revenue|guidance|outlook|eps|q[1-4]|quarterly?)\b/i;
+/** A list of many shares is not about the results of one of them. */
+const mark = (item: NewsItem): NewsItem => (!item.results && item.symbols.length > 0 && item.symbols.length <= 2 && RESULTS.test(item.title) ? { ...item, results: true } : item);
+
+const general = () => [
+  latestNews(),
+  cached("news/general", 45_000, async () => fromFinnhub(await finnhub<RawNews[]>("/news", { category: "general" }))),
+  ...FEEDS.map((f) => cached(`rss/${f.url}`, 60_000, async () => parseRss(await getText(f.name, f.url), f.name))),
+];
+export const generalNews = (): Promise<NewsAnswer> => gather(general());
+
+const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+const fromSource = async (symbol: string, days: number, now: number) => fromFinnhub(await finnhub<RawNews[]>("/company-news", { symbol, from: day(now - days * 86_400_000), to: day(now) }), symbol);
 export async function companyNews(symbol: string, now = Date.now()): Promise<NewsAnswer> {
-  const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
-  const items = await cached(`news/${symbol}`, 300_000, async () =>
-    fromFinnhub(await finnhub<RawNews[]>("/company-news", { symbol, from: day(now - 7 * 86_400_000), to: day(now) }), symbol));
-  return { items: [...items].sort((a, b) => b.time - a.time).slice(0, 120), problems: [] };
+  const { items, problems } = await gather([newsAbout(symbol, 7), cached(`news/${symbol}`, 60_000, () => fromSource(symbol, 7, now))]);
+  if (items.length === 0 && problems[0]) throw new ApiError(502, "SOURCE_DOWN", problems[0]);
+  return { items: items.slice(0, 160), problems };
 }
 
 /** Five weeks: long enough for the announcement of the next results. */
-export const recentCompanyNews = (symbol: string, now: number): Promise<NewsItem[]> => {
-  const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
-  return cached(`news-long/${symbol}`, 3_600_000, async () => fromFinnhub(await finnhub<RawNews[]>("/company-news", { symbol, from: day(now - 35 * 86_400_000), to: day(now) }), symbol));
-};
+export const recentCompanyNews = async (symbol: string, now: number): Promise<NewsItem[]> => (await gather([
+  newsAbout(symbol, 35).catch(() => []), cached(`news-long/${symbol}`, 1_800_000, () => fromSource(symbol, 35, now)),
+])).items;
+
+/** Everything of the last hours in one small answer, asked every few seconds while the app is on the screen. */
+export async function live(symbols: readonly string[], tag: string, now = Date.now()): Promise<Live> {
+  const { items, problems } = await gather([...general(), ...(symbols.length > 0 ? [notices(symbols)] : [])]);
+  const recent = items.filter((i) => now - i.time < 6 * 3_600_000).slice(0, 80);
+  const mine = createHash("sha256").update(recent.map((i) => i.id).join()).digest("base64url").slice(0, 16);
+  return { items: mine === tag ? [] : recent, tag: mine, problems, checkedAt: now };
+}

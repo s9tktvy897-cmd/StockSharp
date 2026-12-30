@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { mockMarket } from "./fixtures";
+import { NOW, mockMarket } from "./fixtures";
 import { SIZES, type Size, command, expectFits, expectNoProblems, login, open, shoot } from "./helpers";
 
 expectNoProblems();
@@ -83,28 +83,84 @@ test("satellite: on a phone the figures of an area are under the map", async ({ 
   await page.close();
 });
 
-test("energy: a row fills the charts, and without electricity the passengers stay", async ({ page }) => {
+test("energy: a row fills the charts", async ({ page }) => {
   await mockMarket(page);
   await login(page, "/?s=NVDA");
   await command(page, "STROOM");
   const table = page.locator('[data-panel="energie-tabel"]');
-  await expect(table.locator("tbody tr")).toHaveCount(11);
+  await expect(table.locator("tbody tr")).toHaveCount(10);
   await table.getByRole("button", { name: "Texas (ERCOT)" }).click();
   await expect(page.locator('[data-panel="energie-jaren"] h2')).toHaveText("Texas (ERCOT)");
   await page.locator('[data-panel="energie-jaren"]').getByRole("button", { name: "28 dagen" }).click();
   await page.locator(".hour-grid i").nth(30).hover();
   await expect(page.locator('[data-panel="energie-uren"]')).toContainText("jouw tijd");
-  await expect(page.locator('[data-panel="energie-vliegen"]')).toContainText("11 jan 2027");
 });
 
-test("energy: without electricity the passengers stay, with the reason", async ({ page }) => {
+test("shares that move: rises and falls together, and how it turned out", async ({ page }) => {
   await mockMarket(page);
-  await page.route("**/api/energy", (r) => r.fulfill({ json: { start: "2025-01-01", series: [{ id: "TSA", values: Array.from({ length: 700 }, () => 2_000_000) }], problems: ["De EIA laat onze server er nu niet in."], fetchedAt: Date.now() } }));
-  await login(page, "/energie");
-  const table = page.locator('[data-panel="energie-tabel"]');
-  await expect(table).toContainText("laat onze server er nu niet in");
-  await expect(table.locator("tbody tr")).toHaveCount(1);
-  await expect(page.locator('[data-panel="energie-uren"]')).toHaveCount(0);
+  await login(page, "/?s=NVDA");
+  await command(page, "KANSEN");
+  const panel = page.locator('[data-panel="kansen"]');
+  await expect(panel).toContainText("ongeveer even vaak hard dalen");
+  await expect(panel.locator(".movers li")).toHaveCount(10);
+  await expect(panel.locator(".movers li").first()).toContainText("NVDA");
+  await expect(panel.locator(".movers li").first()).toContainText("38%");
+  await expect(panel.locator(".movers li").first()).toContainText("Cijfers 14-1");
+  await panel.getByRole("button", { name: "Meeste volume" }).click();
+  await expect(panel.locator(".movers li").first()).toContainText("6,5× normaal volume");
+  await expect(page.locator('[data-panel="kansen-uitslag"]')).toContainText("45%");
+  await panel.getByRole("button", { name: "AMD" }).click();
+  await expect(page.locator(".detail")).toBeVisible();
+});
+
+test("live news: a report shows at once, and new results refresh the day", async ({ page }) => {
+  const market = await mockMarket(page);
+  let items: object[] = [];
+  let next = { symbol: "NVDA", date: "2027-01-15", hour: "na", epsEstimate: 2, revenueEstimate: 1e9, quarter: 4, year: 2026, basis: { kind: "bedrijf", source: "GlobeNewswire", url: "https://example.com/", time: NOW } };
+  const asked: string[] = [];
+  await page.route("**/api/live?*", (r) => { asked.push(r.request().url()); return r.fulfill({ json: { items, tag: String(items.length), problems: [], checkedAt: NOW } }); });
+  await page.route("**/api/company/NVDA/next*", (r) => { asked.push(r.request().url()); return r.fulfill({ json: { next } }); });
+  await login(page, "/nieuws?s=NVDA");
+  await page.clock.fastForward(2_000);
+  await expect(page.locator(".live-check")).toContainText("Live, gekeken om");
+  await command(page, "AGENDA");
+  await expect(page.locator(".agenda [data-mine]")).toContainText("Bevestigd");
+  await command(page, "NIEUWS");
+  items = [{ id: "sec-1", time: NOW, title: "Testbedrijf NV: resultaten", summary: "", source: "SEC", url: "https://www.sec.gov/n", lang: "nl", symbols: ["NVDA"], results: true }];
+  next = { ...next, date: "2027-01-20" };
+  await page.clock.fastForward(21_000);
+  await expect(page.locator(".news li").first()).toContainText("Testbedrijf NV: resultaten");
+  await expect(page.locator(".headline")).toContainText("Testbedrijf NV: resultaten");
+  await expect(page.locator(".toasts")).toContainText("NVDA: Testbedrijf NV: resultaten");
+  await command(page, "AGENDA");
+  await expect(page.locator(".agenda [data-mine]")).toHaveCount(1);
+  await expect(page.locator(".agenda section", { hasText: "20 januari" })).toContainText("NVDA");
+  await expect(page.locator(".toasts")).toContainText("kwartaalcijfers nu op 20-1 na sluiting, eerst 15-1 na sluiting");
+  expect(asked.some((u) => u.includes("/next?after="))).toBe(true);
+  expect(market.sockets.length).toBeGreaterThan(0);
+});
+
+test("agenda: an own share waits for the real day instead of showing the guess", async ({ page }) => {
+  await mockMarket(page);
+  let answer = () => {};
+  const wait = new Promise<void>((done) => (answer = done));
+  await page.route("**/api/company/NVDA/next*", async (r) => { await wait; await r.fallback(); });
+  await login(page, "/agenda?s=NVDA");
+  await expect(page.locator('[data-panel="cijfers"]')).toContainText("zoek ik de echte datum nog op");
+  await expect(page.locator(".agenda")).toContainText("ZZZ");
+  await expect(page.locator(".agenda")).not.toContainText("NVDA");
+  answer();
+  await expect(page.locator(".agenda section", { hasText: "15 januari" })).toContainText("NVDA");
+});
+
+test("the next visit opens at once, and a refused session leads to the login", async ({ page }) => {
+  await mockMarket(page);
+  await login(page, "/?s=NVDA");
+  await page.reload();
+  await expect(page.getByLabel("Commando of symbool")).toBeVisible();
+  await page.context().clearCookies();
+  await page.reload();
+  await expect(page.getByLabel("Wachtwoord")).toBeVisible();
 });
 
 test("relations: the map leads from one company to the next", async ({ page }) => {
@@ -157,7 +213,7 @@ for (const size of Object.keys(SIZES) as Size[])
     const page = await open(browser, size);
     await mockMarket(page);
     await login(page, "/?s=NVDA");
-    for (const screen of ["NVDA RELATIES", "MACRO", "SATELLIET", "ENERGIE", "FONDSEN", "OVERNAMES", "BEGRIPPEN"]) {
+    for (const screen of ["NVDA RELATIES", "KANSEN", "MACRO", "SATELLIET", "ENERGIE", "FONDSEN", "OVERNAMES", "BEGRIPPEN"]) {
       await command(page, screen);
       await expect(page.locator("main :is(.panel, .satellite):visible").first()).toBeVisible();
       await page.waitForTimeout(400);

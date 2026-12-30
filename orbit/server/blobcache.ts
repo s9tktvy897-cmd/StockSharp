@@ -1,5 +1,5 @@
 import { getStore } from "@netlify/blobs";
-import { cached } from "./cache.ts";
+import { cached, outdated } from "./cache.ts";
 
 type Saved<T> = { at: number; value: T };
 
@@ -11,7 +11,7 @@ export const blobCached = <T>(key: string, ttl: number, load: () => Promise<T>):
   const store = getStore({ name: "orbit-cache" });
   const name = encodeURIComponent(key);
   const saved = (await store.get(name, { type: "json" }).catch(() => null)) as Saved<T> | null;
-  if (saved && Date.now() - saved.at < ttl) return saved.value;
+  if (saved && Date.now() - saved.at < ttl && !outdated(key, saved.at)) return saved.value;
   try {
     const value = await load();
     await store.setJSON(name, { at: Date.now(), value } satisfies Saved<T>).catch(() => {});

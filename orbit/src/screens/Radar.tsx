@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react";
 import { RequestError } from "../api/client";
 import { useBreadth, useAgenda, useDaily, useMacro, useRecent } from "../api/company";
+import { describe8K } from "../../shared/ownership";
 import { External } from "../components/External";
 import { Loading, Message, Panel } from "../components/Panel";
-import { describe8K } from "../components/WhyTab";
 import { LiquidityPart } from "../components/research";
 import { type Signal, changeOver, daySignals } from "../lib/analysis";
 import { classify } from "../lib/insiders";

@@ -20,6 +20,7 @@ import { Terminal } from "../screens/Terminal";
 const Charts = lazy(ahead(() => import("../screens/Charts")));
 const News = lazy(ahead(() => import("../screens/News")));
 const Radar = lazy(ahead(() => import("../screens/Radar")));
+const Movers = lazy(ahead(() => import("../screens/Movers")));
 const Heatmap = lazy(ahead(() => import("../screens/Heatmap")));
 const Sectors = lazy(ahead(() => import("../screens/Sectors")));
 const Agenda = lazy(ahead(() => import("../screens/Agenda")));
@@ -104,6 +105,7 @@ function Screen({ onLogout }: { onLogout: () => Promise<void> }) {
     case "grafieken": return <Charts />;
     case "nieuws": return <News />;
     case "radar": return <Radar />;
+    case "kansen": return <Movers />;
     case "heatmap": return <Heatmap />;
     case "sectoren": return <Sectors />;
     case "agenda": return <Agenda />;

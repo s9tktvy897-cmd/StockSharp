@@ -58,6 +58,7 @@ export default function Agenda() {
         <Await query={query} title="De agenda kan niet laden">
           {(data) => (
             <>
+              {checking > 0 && <p className="notice" role="status">Van {checking === 1 ? "1 aandeel" : `${checking} aandelen`} uit je lijsten zoek ik de echte datum nog op.</p>}
               {own[0] ? <Countdown next={own[0]} /> : <p className="countdown"><span>De komende drie weken staan er geen cijfers gepland voor aandelen in je lijsten.</span></p>}
               <div className="toolbar"><span className="group"><button type="button" aria-pressed={!only} onClick={() => setOnly(false)}>Alle bedrijven</button><button type="button" aria-pressed={only} onClick={() => setOnly(true)}>Alleen mijn aandelen ({own.length})</button></span></div>
               <div className="pad agenda">
@@ -76,7 +77,7 @@ export default function Agenda() {
                     {total > list.length && <p className="hint">En nog {total - list.length} kleinere bedrijven.</p>}
                   </section>
                 ))}
-                <Source name="Finnhub" at={data.fetchedAt}>Bij je eigen aandelen zoekt ORBIT de aangekondigde datum op in het nieuws. "Geschat" is een gok van de kalender en kan nog verschuiven.{checking > 0 && ` Nog ${checking} te controleren.`}</Source>
+                <Source name="Finnhub" at={data.fetchedAt}>Bij je eigen aandelen zoekt ORBIT de aangekondigde datum op in het nieuws. "Geschat" is een gok van de kalender en kan nog verschuiven.</Source>
               </div>
             </>
           )}
