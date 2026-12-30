@@ -1,8 +1,13 @@
+import { getStore } from "@netlify/blobs";
+import { XMLParser } from "fast-xml-parser";
 import type { Line, Statement, Statements } from "../../shared/company.ts";
+import type { Filing, Ownership, Stake } from "../../shared/ownership.ts";
+import type { InsiderTrade } from "../../src/lib/insiders.ts";
 import { blobCached } from "../blobcache.ts";
+import { cached, forget } from "../cache.ts";
 import { env } from "../env.ts";
 import { ApiError } from "../http.ts";
-import { getJson, getText } from "./upstream.ts";
+import { finite, getJson, getText } from "./upstream.ts";
 
 const NAME = "SEC EDGAR";
 /** The SEC asks for a recognisable client with a contact address, and at most ten requests a second. */
@@ -121,3 +126,110 @@ export const statements = (symbol: string): Promise<Statements> => blobCached(`s
   });
   return { ...toStatements(raw), url: `https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=${cik}&type=10-&dateb=&owner=include&count=40`, source: NAME, fetchedAt: Date.now() };
 });
+
+type Recent = Record<"accessionNumber" | "filingDate" | "acceptanceDateTime" | "form" | "items" | "primaryDocument", string[]>;
+export type SecFiling = Filing & { accession: string; document: string };
+/** The latest filings of a company: about a thousand, which is a year or more. */
+export const filings = async (symbol: string): Promise<{ cik: string; list: SecFiling[] }> => {
+  const cik = await cikOf(symbol);
+  const list = await cached(`filings/${cik}`, 10 * 60_000, async () => {
+    const { filings: { recent: r } } = await secJson<{ filings: { recent: Recent } }>(`https://data.sec.gov/submissions/CIK${cik}.json`);
+    return r.form.map((form, i): SecFiling => {
+      const accession = r.accessionNumber[i]!;
+      const folder = `https://www.sec.gov/Archives/edgar/data/${Number(cik)}/${accession.replaceAll("-", "")}`;
+      return { form, filed: r.filingDate[i]!, accepted: Date.parse(r.acceptanceDateTime[i]!), items: r.items[i]!.split(",").filter(Boolean), url: `${folder}/${r.primaryDocument[i]}`, accession, document: `${folder}/${r.primaryDocument[i]!.replace(/^xsl[^/]+\//, "")}` };
+    });
+  });
+  return { cik, list };
+};
+
+const xml = new XMLParser({ ignoreAttributes: true, removeNSPrefix: true, parseTagValue: false, isArray: (name) => ["reportingOwner", "nonDerivativeTransaction", "coverPageHeaderReportingPersonDetails", "reportingPersonInfo"].includes(name) });
+type Node = { [key: string]: Node } & string;
+const text = (node: unknown): string => {
+  const value = (node as { value?: unknown } | undefined)?.value ?? node;
+  return typeof value === "string" ? value.trim() : "";
+};
+const yes = (node: unknown) => /^(1|true)$/i.test(text(node));
+
+/** Trades in the share itself. The second table of the form holds options and other rights, which are left out. */
+export function parseForm4(source: string, filing: Pick<SecFiling, "filed" | "url">): InsiderTrade[] {
+  const doc = (xml.parse(source) as { ownershipDocument?: Node }).ownershipDocument;
+  if (!doc) return [];
+  const owners = (doc.reportingOwner as unknown as Node[] | undefined) ?? [];
+  const owner = owners.map((o) => readable(text(o.reportingOwnerId?.rptOwnerName))).join(", ");
+  const r = owners[0]?.reportingOwnerRelationship;
+  const role = text(r?.officerTitle) || (yes(r?.isDirector) ? "Commissaris" : yes(r?.isTenPercentOwner) ? "Bezit meer dan 10%" : "Bestuurder");
+  const rows = (doc.nonDerivativeTable?.nonDerivativeTransaction as unknown as Node[] | undefined) ?? [];
+  return rows.flatMap((t) => {
+    const [amounts, date] = [t.transactionAmounts, text(t.transactionDate)];
+    const shares = Number(text(amounts?.transactionShares));
+    const price = Number(text(amounts?.transactionPricePerShare));
+    if (!shares || !date) return [];
+    return [{ owner, role, code: text(t.transactionCoding?.transactionCode), planned: yes(doc.aff10b5One), shares: text(amounts?.transactionAcquiredDisposedCode) === "D" ? -shares : shares, price: price > 0 ? price : null, date: date.slice(0, 10), filedAt: filing.filed, url: filing.url }];
+  });
+}
+/** "HUDSON DAWN E" becomes "Hudson Dawn E": the SEC writes the last name first. */
+const readable = (name: string) => (name === name.toUpperCase() ? name.toLowerCase().replace(/(^|[\s.'-])([a-z])/g, (_, a: string, b: string) => a + b.toUpperCase()) : name);
+
+/** The owner with the largest share of the class; null when the company itself is the reporter about another one. */
+export function parseStake(source: string, cik: string, filing: Pick<SecFiling, "filed" | "url" | "form">): Stake | null {
+  const form = (xml.parse(source) as { edgarSubmission?: Node }).edgarSubmission?.formData;
+  const head = form?.coverPageHeader;
+  const about = text(head?.issuerInfo?.issuerCik) || text(head?.issuerInfo?.issuerCIK);
+  if (Number(about) !== Number(cik)) return null;
+  const people = ((form?.coverPageHeaderReportingPersonDetails ?? form?.reportingPersons?.reportingPersonInfo) as unknown as Node[] | undefined) ?? [];
+  const read = people.map((p) => ({
+    name: text(p.reportingPersonName),
+    percent: finite(Number.parseFloat(text(p.classPercent) || text(p.percentOfClass))),
+    shares: finite(Number.parseFloat(text(p.reportingPersonBeneficiallyOwnedAggregateNumberOfShares) || text(p.aggregateAmountOwned))),
+  })).sort((a, b) => (b.percent ?? 0) - (a.percent ?? 0))[0];
+  return read?.name ? { ...read, form: filing.form.includes("13D") ? "13D" : "13G", amended: filing.form.endsWith("/A"), filed: filing.filed, url: filing.url } : null;
+}
+
+/** A corrected form repeats the trades of the first one. */
+const unique = (list: InsiderTrade[]) => [...new Map(list.map((t, i) => [`${t.owner}|${t.date}|${t.code}|${t.shares}|${t.price}|${list.slice(0, i).filter((x) => x.url === t.url && x.shares === t.shares && x.price === t.price).length}`, t])).values()];
+
+type Read = { trades: Record<string, InsiderTrade[]>; stakes: Record<string, Stake | null> };
+const YEAR = 365 * DAY;
+/** Every form is read once; a page never waits for more than thirty new ones. */
+export async function ownership(symbol: string, days = 365): Promise<Ownership> {
+  const key = `ownership/${symbol}/${days}`;
+  const answer = await cached(key, 10 * 60_000, () => readOwnership(symbol, days));
+  // Not finished yet: the next question reads the next forms.
+  if (answer.pending > 0) forget(key);
+  return answer;
+}
+async function readOwnership(symbol: string, days: number): Promise<Ownership> {
+  const { cik, list } = await filings(symbol);
+  const now = Date.now();
+  const after = (ms: number) => new Date(now - ms).toISOString().slice(0, 10);
+  const forms4 = list.filter((f) => (f.form === "4" || f.form === "4/A") && f.filed >= after(days * DAY));
+  const large = days < 365 ? [] : list.filter((f) => /^SCHEDULE 13[DG]/.test(f.form) && f.filed >= after(2 * YEAR)).slice(0, 30);
+  const store = getStore({ name: "orbit-cache" });
+  const key = `ownership-v1/${cik}`;
+  const read: Read = ((await store.get(encodeURIComponent(key), { type: "json" }).catch(() => null)) as Read | null) ?? { trades: {}, stakes: {} };
+  const todo = [...forms4.filter((f) => !(f.accession in read.trades)), ...large.filter((f) => !(f.accession in read.stakes))];
+  const batch = todo.slice(0, 30);
+  await Promise.all(batch.map(async (f) => {
+    const source = await secText(f.document).catch(() => null);
+    if (source === null) return;
+    try {
+      if (f.form.startsWith("4")) read.trades[f.accession] = parseForm4(source, f);
+      else read.stakes[f.accession] = parseStake(source, cik, f);
+    } catch {
+      if (f.form.startsWith("4")) read.trades[f.accession] = [];
+      else read.stakes[f.accession] = null;
+    }
+  }));
+  if (batch.length > 0) await store.setJSON(encodeURIComponent(key), read).catch(() => {});
+  const stakes = new Map<string, Stake>();
+  for (const f of large) {
+    const s = read.stakes[f.accession];
+    if (s && !stakes.has(s.name)) stakes.set(s.name, s);
+  }
+  return {
+    trades: unique(forms4.flatMap((f) => read.trades[f.accession] ?? [])).sort((a, b) => b.date.localeCompare(a.date)),
+    stakes: [...stakes.values()].filter((s) => (s.percent ?? 0) > 0).sort((a, b) => (b.percent ?? 0) - (a.percent ?? 0)),
+    pending: Math.max(0, todo.length - batch.length), since: [forms4.at(-1)?.filed ?? "", after(days * DAY)].sort().at(-1)!, fetchedAt: now,
+  };
+}

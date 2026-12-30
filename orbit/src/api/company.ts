@@ -1,7 +1,11 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
 import type { Analysts, Company, EarningsDate, NewsAnswer, Statements } from "../../shared/company";
+import type { Attention, Breadth, DailyRow, Macro } from "../../shared/macro";
+import type { Filing, Holders, Ownership, Politicians, ShortData } from "../../shared/ownership";
+import type { Day } from "../lib/analysis";
+import type { InsiderTrade } from "../lib/insiders";
 import { api } from "./client";
-import { finnhubQueue } from "./market";
+import { alpacaQueue, finnhubQueue } from "./market";
 
 const HOUR = 3_600_000;
 const via = <T,>(path: string, cost: number, priority = 2) => finnhubQueue.add(() => api<T>(path), { cost, priority });
@@ -18,3 +22,40 @@ export const useCompany = (symbol: string) => useQuery({ queryKey: ["company", s
 export const useAnalysts = (symbol: string) => useQuery({ queryKey: ["analysts", symbol], queryFn: () => via<Analysts>(`/company/${symbol}/analysts`, 3), staleTime: HOUR });
 export const useStatements = (symbol: string) => useQuery({ queryKey: ["statements", symbol], queryFn: () => api<Statements>(`/company/${symbol}/statements`), staleTime: HOUR });
 export const useEarnings = () => useQuery({ queryKey: ["earnings"], queryFn: () => via<{ dates: EarningsDate[]; fetchedAt: number }>("/earnings", 3, 3), staleTime: HOUR });
+
+const of = <T,>(symbol: string, part: string) => ({ queryKey: ["ownership", symbol, part], queryFn: () => api<T>(`/ownership/${symbol}/${part}`), staleTime: HOUR });
+/** While reports are still unread, the next request reads the next ones. */
+export const useInsiders = (symbol: string, enabled = true) => useQuery({ ...of<Ownership>(symbol, "insiders"), enabled, staleTime: 10 * 60_000 });
+export const useHolders = (symbol: string) => useQuery(of<{ holders: Holders | null }>(symbol, "holders"));
+export const usePoliticians = (symbol: string) => useQuery(of<Politicians>(symbol, "politicians"));
+export const useShort = (symbol: string) => useQuery(of<ShortData>(symbol, "short"));
+export const useFilings = (symbol: string) => useQuery({ ...of<{ filings: Filing[] }>(symbol, "filings"), staleTime: 10 * 60_000 });
+export type RecentEvents = { trades: InsiderTrade[]; notices: Filing[] };
+/** One share at a time: the SEC allows ten questions a second, and each share takes several. */
+let turn: Promise<unknown> = Promise.resolve();
+function inTurn<T>(run: () => Promise<T>): Promise<T> {
+  const mine = turn.then(run, run);
+  turn = mine.catch(() => {});
+  return mine;
+}
+export const useRecent = (symbols: readonly string[]) => useQueries({
+  queries: symbols.map((s) => ({ queryKey: ["ownership", s, "recent"], queryFn: ({ signal }: { signal: AbortSignal }) => inTurn(() => (signal.aborted ? Promise.reject(signal.reason) : api<RecentEvents>(`/ownership/${s}/recent`))), staleTime: HOUR, retry: false })),
+});
+
+export const usePeers = (symbol: string) => useQuery({ queryKey: ["peers", symbol], queryFn: () => via<{ peers: string[] }>(`/company/${symbol}/peers`, 1, 3), staleTime: 24 * HOUR });
+export const useCompanies = (symbols: readonly string[]) => useQueries({ queries: symbols.map((s) => ({ queryKey: ["company", s], queryFn: () => via<Company>(`/company/${s}/profile`, 2, 3), staleTime: HOUR })) });
+export const useAttention = (symbol: string) => useQuery({ queryKey: ["attention", symbol], queryFn: () => via<Attention>(`/company/${symbol}/attention`, 7, 3), staleTime: HOUR });
+export const useMacro = () => useQuery({ queryKey: ["macro"], queryFn: () => api<Macro>("/macro"), staleTime: HOUR });
+export const useBreadth = () => useQuery({ queryKey: ["breadth"], queryFn: () => alpacaQueue.add(() => api<Breadth>("/breadth"), { cost: 12, priority: 3 }), staleTime: 10 * 60_000, retry: false });
+
+/** A year of days for several shares. The server takes sixty at a time. */
+export const useDaily = (symbols: readonly string[]) => {
+  const list = [...new Set(symbols)].sort().slice(0, 60);
+  return useQuery({
+    queryKey: ["daily", list.join()], enabled: list.length > 0, staleTime: 5 * 60_000, retry: false,
+    queryFn: async () => {
+      const { series } = await alpacaQueue.add(() => api<{ series: Record<string, DailyRow[]> }>(`/daily?symbols=${list.join()}`), { cost: 3, priority: 2 });
+      return new Map(Object.entries(series).map(([s, rows]) => [s, rows.map(([day, open, high, low, close, volume, vwap]): Day => ({ day, open, high, low, close, volume, vwap }))]));
+    },
+  });
+};

@@ -6,7 +6,8 @@ import { type ChartConfig, withVwap } from "../chart/config";
 import { ChartEngine, type LegendItem, type Mark } from "../chart/engine";
 import { type Trade, prepare } from "../lib/candles";
 import type { Drawing, DrawingKind } from "../lib/drawings";
-import { time } from "../lib/format";
+import { num, time } from "../lib/format";
+import { relativeVolume } from "../lib/vwap";
 import { NEW_YORK, marketStatus } from "../lib/marketHours";
 import { onTrades, watchSymbols } from "../state/feed";
 import { getQuote } from "../state/quotes";
@@ -150,6 +151,8 @@ export const LiveChart = memo(function LiveChart({ symbol, compare = null, confi
     setSelected(null);
   };
   const iex = main.data?.iexFrom;
+  // The last part comes from one exchange, so its volume cannot be compared.
+  const busy = useMemo(() => (isIntraday(tf) && main.data ? relativeVolume(main.data.candles.filter((c) => !main.data!.iexFrom || c.time < main.data!.iexFrom)) : null), [main.data, tf]);
   const failure = main.error ?? other.error;
   return (
     <div className="chart" onKeyDown={(e) => {
@@ -182,6 +185,7 @@ export const LiveChart = memo(function LiveChart({ symbol, compare = null, confi
         {ready && (iex
           ? <span title="Het gratis pakket van Alpaca geeft data van alle beurzen pas na 15 minuten. Het volume en de VWAP zijn daardoor in dit laatste stuk een schatting."><b>IEX-SCHATTING</b> vanaf {time(iex)}: volume van één beurs</span>
           : <span>Alle beurzen, {isIntraday(tf) ? "15 minuten vertraagd, aangevuld met live koersen" : "gecorrigeerd voor splitsingen"}</span>)}
+        {ready && busy && <span title="Het volume van vandaag tot nu toe, tegenover het gemiddelde van eerdere dagen tot hetzelfde tijdstip.">Volume {num(busy.ratio, 1)}× normaal op dit tijdstip ({busy.days} dagen)</span>}
         {ready && <span>Bron: {main.data!.source}, {time(main.data!.fetchedAt)}</span>}
         {extra}
         <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">Grafiektechniek van TradingView</a>

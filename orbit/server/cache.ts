@@ -12,4 +12,5 @@ export function cached<T>(key: string, ttl: number, load: () => Promise<T>, now 
   value.catch(() => entries.get(key) === entry && entries.delete(key));
   return value;
 }
+export const forget = (key: string): void => void entries.delete(key);
 export const clearCache = (): void => entries.clear();

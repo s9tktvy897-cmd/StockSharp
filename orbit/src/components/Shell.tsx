@@ -17,6 +17,7 @@ import { Terminal } from "../screens/Terminal";
 
 const Charts = lazy(() => import("../screens/Charts"));
 const News = lazy(() => import("../screens/News"));
+const Radar = lazy(() => import("../screens/Radar"));
 const Heatmap = lazy(() => import("../screens/Heatmap"));
 const Sectors = lazy(() => import("../screens/Sectors"));
 const Agenda = lazy(() => import("../screens/Agenda"));
@@ -25,7 +26,6 @@ const Portfolio = lazy(() => import("../screens/Portfolio"));
 const Alerts = lazy(() => import("../screens/Alerts"));
 const World = lazy(() => import("../screens/World"));
 const Settings = lazy(() => import("../screens/Settings"));
-const Pending = lazy(() => import("../screens/Pending"));
 
 function useShortcuts() {
   useEffect(() => {
@@ -95,6 +95,7 @@ function Screen({ onLogout }: { onLogout: () => Promise<void> }) {
     case "terminal": return <Terminal />;
     case "grafieken": return <Charts />;
     case "nieuws": return <News />;
+    case "radar": return <Radar />;
     case "heatmap": return <Heatmap />;
     case "sectoren": return <Sectors />;
     case "agenda": return <Agenda />;
@@ -103,7 +104,6 @@ function Screen({ onLogout }: { onLogout: () => Promise<void> }) {
     case "alerts": return <Alerts />;
     case "wereld": return <World />;
     case "instellingen": return <Settings onLogout={onLogout} />;
-    default: return <Pending screen={screen} />;
   }
 }
 

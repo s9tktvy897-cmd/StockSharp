@@ -10,6 +10,7 @@ import { AmountBars } from "./Bars";
 import { Dialog } from "./Dialog";
 import { External, forecastUrl } from "./External";
 import { NewsList } from "./NewsList";
+import { Peers } from "./Peers";
 import { Loading, Message } from "./Panel";
 import { Widget } from "./Widget";
 
@@ -50,7 +51,7 @@ export function Overview({ symbol }: { symbol: string }) {
           <div className="sheet">
             {profile ? (
               <>
-                <p className="lead">{profile.industry}{profile.country && ` uit ${country(profile.country)}`}. Beurs: {exchange(profile.exchange)}{profile.ipo && `, sinds ${profile.ipo.slice(0, 4)}`}.</p>
+                <p className="lead">{profile.industry}. {profile.country && `Land: ${country(profile.country)}. `}Beurs: {exchange(profile.exchange)}{profile.ipo && `, sinds ${profile.ipo.slice(0, 4)}`}.</p>
                 <dl className="facts">
                   <div><dt>Beurswaarde</dt><dd>{profile.marketCap ? `$ ${compact(profile.marketCap)}` : "–"}</dd></div>
                   <div><dt>Aantal aandelen</dt><dd>{compact(profile.shares)}</dd></div>
@@ -75,6 +76,7 @@ export function Overview({ symbol }: { symbol: string }) {
                 </section>
               );
             })}
+            {profile && <section><h3>Vergeleken met soortgelijke bedrijven</h3><Peers symbol={symbol} /></section>}
             <Source name={source} at={fetchedAt}>De cijfers gaan over de laatste twaalf maanden of het laatste kwartaal.</Source>
             {profile?.website && <p className="source"><External href={profile.website}>Website van {profile.name}</External></p>}
           </div>

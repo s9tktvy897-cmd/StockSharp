@@ -2,14 +2,11 @@ import { useEffect } from "react";
 import { Panel } from "../components/Panel";
 import { StatusBadge } from "../components/StatusBadge";
 import { direction, pct, price } from "../lib/format";
+import { SECTORS } from "../lib/sectors";
 import { useFeed, watchSymbols } from "../state/feed";
 import { changePctOf, useQuotes } from "../state/quotes";
 import { useView } from "../state/view";
 
-export const SECTORS: Record<string, string> = {
-  XLK: "Technologie", XLF: "Financieel", XLV: "Gezondheidszorg", XLE: "Energie", XLY: "Luxe consumptie", XLP: "Dagelijkse consumptie",
-  XLI: "Industrie", XLB: "Grondstoffen", XLU: "Nutsbedrijven", XLRE: "Vastgoed", XLC: "Communicatie",
-};
 const SYMBOLS = Object.keys(SECTORS);
 const WITH_MARKET = [...SYMBOLS, "SPY"];
 

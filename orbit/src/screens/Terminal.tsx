@@ -1,4 +1,7 @@
-import { type ReactNode, useRef } from "react";
+import { type ReactNode, useMemo, useRef } from "react";
+import { useInsiders } from "../api/company";
+import type { Mark } from "../chart/engine";
+import { classify } from "../lib/insiders";
 import { Detail, QuoteHead } from "../components/Detail";
 import { LiveChart } from "../components/LiveChart";
 import { Panel } from "../components/Panel";
@@ -45,9 +48,15 @@ function Swipe({ children }: { children: ReactNode }) {
 export function Terminal() {
   const saved = useUser((s) => s.data.layout.terminal);
   const update = useUser((s) => s.update);
-  const { symbol, compare, setCompare, mobileView } = useView();
+  const { symbol, tab, compare, setCompare, mobileView } = useView();
   const chart = useTerminalChart();
   const layout = readLayout(saved);
+  // Reading the SEC reports takes a few seconds, so it starts with the tab about insiders.
+  const { data: insiders } = useInsiders(symbol, tab === "insiders");
+  const marks = useMemo(() => (insiders?.trades ?? []).flatMap((t): Mark[] => {
+    const kind = classify(t.code, t.planned);
+    return kind === "aankoop" || kind === "verkoop" ? [{ time: Date.parse(`${t.date}T16:00:00Z`), above: kind === "verkoop", color: kind === "aankoop" ? "#7fd4ff" : "#f5a524" }] : [];
+  }), [insiders]);
   const change = (next: Partial<Layout>) => update("layout", (all) => ({ ...all, terminal: { ...layout, ...next } }));
   const swap = (a: string, b: string) =>
     change({ order: layout.order.map((id) => (id === a ? b : id === b ? a : id)) as PanelId[] });
@@ -57,7 +66,7 @@ export function Terminal() {
     chart: (
       <Panel key="chart" id="chart" title={`Grafiek ${symbol}`} onSwap={swap}>
         <Swipe><QuoteHead symbol={symbol} /></Swipe>
-        <LiveChart symbol={symbol} compare={compare} config={chart} onConfig={(patch) => patchTerminalChart(() => patch)} onCompareEnd={() => setCompare(null)} />
+        <LiveChart symbol={symbol} compare={compare} config={chart} onConfig={(patch) => patchTerminalChart(() => patch)} onCompareEnd={() => setCompare(null)} marks={marks} extra={marks.length > 0 && <span>Stip onder: bestuurder kocht. Stip boven: verkocht</span>} />
       </Panel>
     ),
     detail: <Panel key="detail" id="detail" title={symbol} onSwap={swap}><Detail /></Panel>,

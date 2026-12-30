@@ -5,7 +5,7 @@ import { api } from "./client";
 
 /** Finnhub allows 60 a minute. A little room is left for a second device. */
 export const finnhubQueue = new RequestQueue(50);
-const alpacaQueue = new RequestQueue(150);
+export const alpacaQueue = new RequestQueue(150);
 
 export const fetchQuotes = (symbols: string[], priority: number) =>
   finnhubQueue.add(() => api<{ quotes: QuoteDto[]; unknown: string[] }>(`/quotes?symbols=${symbols.join(",")}`), { cost: symbols.length, priority });

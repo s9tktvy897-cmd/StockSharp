@@ -5,10 +5,11 @@ import { dateTime, direction, pct, price, signed, time } from "../lib/format";
 import { changeOf, changePctOf, useQuote } from "../state/quotes";
 import { useUser } from "../state/user";
 import { useView } from "../state/view";
-import { Message } from "./Panel";
 import { StatusBadge } from "./StatusBadge";
 import { useFeed } from "../state/feed";
 import { AnalystTab, Figures, Overview, StockNews } from "./tabs";
+import { WhyTab } from "./WhyTab";
+import { InsiderTab, ShortTab } from "./ownership";
 
 export const TABS: readonly { id: Tab; label: string }[] = [
   { id: "overzicht", label: "Overzicht" },
@@ -68,9 +69,9 @@ export function QuoteHead({ symbol }: { symbol: string }) {
   );
 }
 
-const TAB_VIEWS: Partial<Record<Tab, ComponentType<{ symbol: string }>>> = { overzicht: Overview, nieuws: StockNews, cijfers: Figures, analisten: AnalystTab };
+const TAB_VIEWS: Record<Tab, ComponentType<{ symbol: string }>> = { overzicht: Overview, nieuws: StockNews, cijfers: Figures, analisten: AnalystTab, insiders: InsiderTab, short: ShortTab, waarom: WhyTab, notities: Notes };
 function TabView({ tab, symbol }: { tab: Tab; symbol: string }) {
-  const View = TAB_VIEWS[tab]!;
+  const View = TAB_VIEWS[tab];
   return <View symbol={symbol} />;
 }
 
@@ -92,13 +93,7 @@ export function Detail() {
         ))}
       </div>
       <div className="detail-body" role="tabpanel">
-        {TAB_VIEWS[tab] ? <TabView key={`${tab}/${symbol}`} tab={tab} symbol={symbol} /> : tab === "notities" ? (
-          <Notes key={symbol} symbol={symbol} />
-        ) : (
-          <Message title="Databron nog niet aangesloten">
-            {TABS.find((t) => t.id === tab)!.label} van {symbol} verschijnt hier zodra de bron is gekoppeld en gecontroleerd.
-          </Message>
-        )}
+        <TabView key={`${tab}/${symbol}`} tab={tab} symbol={symbol} />
       </div>
     </div>
   );

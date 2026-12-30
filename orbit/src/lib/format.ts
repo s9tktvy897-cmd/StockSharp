@@ -43,7 +43,7 @@ export function money(value: Maybe, currency: "USD" | "EUR", digits = 2): string
 }
 
 export function compact(value: Maybe): string {
-  return usable(value) ? tidy(formatter(0, 2, { notation: "compact" }).format(value)) : MISSING;
+  return usable(value) ? tidy(formatter(0, 2, { notation: "compact" }).format(value)).replace(/\s?K$/, "\u00a0dzd.") : MISSING;
 }
 
 export function direction(value: Maybe): "up" | "down" | "flat" {

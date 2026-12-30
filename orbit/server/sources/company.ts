@@ -34,6 +34,10 @@ export const company = (symbol: string): Promise<Company> => blobCached(`company
   };
 });
 
+/** Companies in the same industry, without the company itself. */
+export const peers = (symbol: string): Promise<string[]> => blobCached(`peers-v1/${symbol}`, 7 * 24 * HOURS, async () =>
+  [...new Set(await finnhub<string[]>("/stock/peers", { symbol }))].filter((s) => s !== symbol && SYMBOL.test(s)).slice(0, 5));
+
 type RawCalendar = { earningsCalendar?: Record<string, unknown>[] };
 const MOMENT: Record<string, EarningsDate["hour"]> = { bmo: "voor", amc: "na", dmh: "tijdens" };
 function toDates(raw: RawCalendar): EarningsDate[] {

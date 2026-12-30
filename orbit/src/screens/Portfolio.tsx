@@ -1,4 +1,5 @@
 import { type FormEvent, useMemo, useState } from "react";
+import { Cohesion } from "../components/Cohesion";
 import { Message, Panel } from "../components/Panel";
 import { parseSymbol } from "../lib/commands";
 import { direction, money, num, parseNumber, pct, price } from "../lib/format";
@@ -37,6 +38,7 @@ export default function Portfolio() {
   }, [list]);
   const quotes = useQuotes(book.rows.map((p) => p.symbol));
   const values = book.rows.map((p) => value(p, quotes.get(p.symbol), list));
+  const holdings = book.rows.flatMap((p, i) => (values[i]!.value ? [{ symbol: p.symbol, value: values[i]!.value! }] : []));
   const sum = (key: "value" | "day" | "open") => (values.some((v) => v[key] === null) ? null : values.reduce((a, v) => a + v[key]!, 0));
   const field = <K extends keyof typeof form>(key: K) => (value: (typeof form)[K]) => { setForm({ ...form, [key]: value }); setProblem(null); };
 
@@ -114,6 +116,7 @@ export default function Portfolio() {
           {values.some((v) => v.value === null) && <p className="hint">Van minstens één aandeel is geen koers. Het totaal blijft dan leeg, omdat het anders te laag zou zijn.</p>}
         </div>
       </Panel>
+      {holdings.length > 1 && <Panel id="samenhang" title="Samenhang" meta="Welke aandelen samen bewegen"><Cohesion holdings={holdings} /></Panel>}
       <Panel id="transacties" title="Transacties">
         <div className="pad">
           <form className="form-row" onSubmit={submit}>

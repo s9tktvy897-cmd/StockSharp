@@ -5,7 +5,7 @@ import type { Page, WebSocketRoute } from "@playwright/test";
  * and are never part of the app.
  */
 export const NOW = Date.parse("2027-01-12T16:00:00Z"); // Tuesday 11:00 in New York
-const PRICE: Record<string, number> = { NVDA: 100, AAPL: 200, MSFT: 400, SPY: 600, AMD: 150 };
+const PRICE: Record<string, number> = { NVDA: 100, AAPL: 200, MSFT: 400, SPY: 600, AMD: 150, XLK: 250 };
 const STEP: Record<string, number> = { "1m": 60, "5m": 300, "15m": 900, "30m": 1800, "1u": 1800, "4u": 1800, "1D": 86400, "1W": 604800, "1M": 2592000 };
 const DAILY = new Set(["1D", "1W", "1M"]);
 
@@ -48,6 +48,44 @@ export async function mockMarket(page: Page): Promise<Market> {
   await page.route("**/api/earnings", (r) => r.fulfill({ json: { fetchedAt: NOW, dates: [
     { symbol: "ZZZ", date: "2027-01-13", hour: "na", epsEstimate: 1, revenueEstimate: 9e9, quarter: 4, year: 2026 }, { symbol: "NVDA", date: "2027-01-14", hour: "voor", epsEstimate: 2, revenueEstimate: 1e9, quarter: 4, year: 2026 }] } }));
   await page.route("**/api/company/*/statements", (r) => r.fulfill({ json: { currency: "USD", url: "https://www.sec.gov/", source: "Test", fetchedAt: NOW, quarters: [], years: [2024, 2025, 2026].map((y, i) => ({ start: `${y}-01-01`, end: `${y}-12-31`, filed: `${y + 1}-02-01`, revenue: 1e9 * (i + 1), netIncome: 1e8 * (i - 1) })) } }));
+  const iso = (back: number) => new Date(NOW - back * 86_400_000).toISOString().slice(0, 10);
+  await page.route("**/api/daily?*", (r) => {
+    const symbols = new URL(r.request().url()).searchParams.get("symbols")!.split(",");
+    const rows = (s: string) => {
+      const seed = [...s].reduce((a, c) => a + c.charCodeAt(0), 0);
+      let close = PRICE[s] ?? 50;
+      const list = Array.from({ length: 300 }, (_, i) => {
+        const open = close;
+        close *= 1 + (Math.sin(i * 1.7) + Math.sin(i * seed) * 1.2) / 100;
+        return [iso(300 - i - 1), open, Math.max(open, close) * 1.002, Math.min(open, close) * 0.998, close, 1e6, (open + close) / 2];
+      });
+      if (s === "NVDA") list[299]![5] = 9e6;
+      return list;
+    };
+    return r.fulfill({ json: { series: Object.fromEntries(symbols.map((s) => [s, rows(s)])) } });
+  });
+  const trade = (owner: string, code: string, back: number, planned = false) => ({ owner, role: "Commissaris", code, planned, shares: code === "S" ? -500 : 500, price: 100, date: iso(back), filedAt: iso(back - 1), url: "https://www.sec.gov/x" });
+  const trades = [trade("Jan Test", "P", 5), trade("Eva Proef", "P", 9), trade("Eva Proef", "S", 60), trade("Eva Proef", "S", 70, true), trade("Jan Test", "M", 80)];
+  const notice = (item: string, back: number) => ({ form: "8-K", filed: iso(back), accepted: NOW - back * 86_400_000 + 5 * 3_600_000 + 600_000, items: [item, "9.01"], url: "https://www.sec.gov/y" });
+  await page.route("**/api/ownership/**", (r) => {
+    const [symbol, part] = new URL(r.request().url()).pathname.split("/").slice(-2);
+    const parts: Record<string, unknown> = {
+      insiders: { trades, stakes: [{ name: "Testfonds", percent: 7.5, shares: 5e8, form: "13G", amended: true, filed: iso(90), url: "https://www.sec.gov/z" }], pending: 0, since: iso(365), fetchedAt: NOW },
+      holders: { holders: { period: "2026-09-30", before: "2026-06-30", funds: 100, shares: 1e9, comparable: true, top: [{ name: "Groot Testfonds", shares: 2e8, before: 1.9e8 }] } },
+      politicians: { trades: [{ name: "Test Politicus", state: "CA", symbol, kind: "aankoop", date: iso(40), filed: iso(10), amount: "$1.001 - $15.000", url: "https://example.com" }], unreadable: 3, pending: 0, until: iso(2) },
+      short: { problems: [], fetchedAt: NOW, interest: [30, 15].map((b, i) => ({ date: iso(b), shares: 1e7 * (i + 1), averageVolume: 5e6, days: 2 * (i + 1) })), volume: [3, 2, 1].map((b) => ({ date: iso(b), short: 40, total: 100 })) },
+      filings: { filings: [notice("8.01", 1), ...[60, 150, 240, 330].map((b) => notice("2.02", b))] },
+      recent: { trades: symbol === "NVDA" ? trades.slice(0, 2) : [], notices: symbol === "AAPL" ? [notice("5.02", 1)] : [] },
+    };
+    return r.fulfill({ json: parts[part!] });
+  });
+  const points = [["3 mnd", 0.25, 4.5], ["2 jr", 2, 4.2], ["10 jr", 10, 4.8], ["30 jr", 30, 5]].map(([label, years, value]) => ({ label, years, value }));
+  await page.route("**/api/macro", (r) => r.fulfill({ json: { curve: { date: iso(1), points, monthAgo: points.map((p) => ({ ...p, value: Number(p.value) - 0.2 })) }, series: [{ id: "x", label: "Inflatie", value: 2.5, before: 2.4, date: iso(20), unit: "%", source: "Test" }], futures: { date: iso(7), groups: [{ name: "Hedgefondsen", net: -1000, before: -900 }] }, problems: [], fetchedAt: NOW } }));
+  await page.route("**/api/breadth", (r) => r.fulfill({ json: { up: 3000, down: 2000, flat: 100, day: iso(0), upVolume: 6, downVolume: 4, fetchedAt: NOW } }));
+  await page.route("**/api/company/*/peers", (r) => r.fulfill({ json: { peers: ["AMD"] } }));
+  await page.route("**/api/company/*/profile", (r) => r.fulfill({ json: { profile: { name: "Testbedrijf NV", exchange: "NASDAQ", industry: "Semiconductors", country: "US", ipo: "1999-01-01", website: null, marketCap: 1e12, shares: 1e10 }, figures: { pe: 20, netMargin: 30, high52: 130, low52: 70 }, high52Date: iso(30), low52Date: iso(200), source: "Test", fetchedAt: NOW } }));
+  await page.route("**/api/company/*/analysts", (r) => r.fulfill({ json: { ratings: [{ period: "2027-01-01", strongBuy: 5, buy: 10, hold: 4, sell: 1, strongSell: 0 }], earnings: [{ year: 2026, quarter: 3, estimate: 1, actual: 1.2 }], next: null, source: "Test", fetchedAt: NOW } }));
+  await page.route("**/api/company/*/attention", (r) => r.fulfill({ json: { news: [10, 12, 9, 11, 30].map((count, i) => ({ until: iso(28 - i * 7), count, capped: false })), views: { title: "Testbedrijf", days: Array.from({ length: 60 }, (_, i) => ({ date: iso(60 - i), views: i > 52 ? 3000 : 1000 })) }, problem: null } }));
   await page.route("**/api/quotes?*", (r) => {
     const symbols = new URL(r.request().url()).searchParams.get("symbols")!.split(",").filter((s) => PRICE[s]);
     const quotes = symbols.map((symbol) => {

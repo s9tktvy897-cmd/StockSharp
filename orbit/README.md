@@ -11,7 +11,7 @@ nergens orders plaatsen en geeft geen koop- of verkoopadvies.
 | 2. Kern | Klaar. Koersen, namen en zoeken getest met de echte bron. Eigen grafiek en live verbinding alleen nog met nagebootste antwoorden |
 | 3. Nieuws en bedrijf | Klaar en getest met de echte bronnen |
 | 4. Markt | Klaar en getest met de echte bronnen |
-| 5. Diepgang | Rekenregels voor VWAP, volumeprofiel en soorten insidertransacties klaar en getest. Geen scherm en geen data |
+| 5. Diepgang | Klaar. Bestuurders, fondsen, politici, shorts, rente en economie getest met de echte bronnen. Alles wat koershistorie nodig heeft (marktbreedte, sectorrotatie, seizoenen, samenhang) alleen nog met nagebootste antwoorden. Wikipedia nog niet getest |
 | 6. Persoonlijk | Notities, synchronisatie en het invoeren van transacties en alerts klaar. Alerts gaan af op live koersen. Waarde en resultaat in dollar klaar, in euro nog niet |
 | 7. Wereldbol en afwerking | Bol met beurzen en dag en nacht klaar, telefoonontwerp en icoon klaar. Nieuws op de bol ontbreekt |
 | 8. Eindcontrole | Nog niet begonnen |
@@ -104,6 +104,16 @@ het apparaat dat als laatste opslaat.
 - Koersdoelen staan alleen in de grafiek en op de site van TradingView. Losse doelen per bank vragen een betaalde bron.
 - Cijfers van de SEC: het vierde kwartaal is berekend als jaar min drie kwartalen. Buitenlandse bedrijven leveren vaak
   alleen jaarcijfers, ETF's meestal niets.
+- Fondsen (Form 13F) staan als bestand in de app, omdat de SEC ze per kwartaal in één groot pakket geeft. Ze komen tot 45
+  dagen na het kwartaal binnen. Elk kwartaal bijwerken:
+  1. Download de nieuwste twee pakketten van <https://www.sec.gov/data-research/sec-markets-data/form-13f-data-sets>.
+  2. Draai `node scripts/update-holders.mts <nieuwste.zip> <vorige.zip> <symbolen.json>`. Bovenin het script staat hoe je
+     aan de lijst met symbolen komt.
+- Politici: alleen het Huis van Afgevaardigden. De Senaat geeft zijn meldingen pas na het accepteren van voorwaarden,
+  dus die ontbreekt. Meldingen op papier zijn niet te lezen.
+- Shortvolume telt alleen handel buiten de beurzen om, die aan FINRA is gemeld.
+- De radar kijkt naar hooguit 48 aandelen uit je portefeuille en lijsten. De eerste keer lezen bij de SEC duurt ongeveer een
+  halve minuut.
 - Namen en zoekresultaten worden één keer per week ververst.
 - Alerts werken alleen zolang de app open is.
 - Feestdagen worden berekend. Eenmalige sluitingen, zoals een dag van rouw, staan er niet in.
