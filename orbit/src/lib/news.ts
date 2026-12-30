@@ -44,3 +44,12 @@ export function filterNews(stories: readonly Story[], f: NewsFilter, now: number
     (!f.hours || now - s.time <= f.hours * 3_600_000) &&
     (!text || `${s.title} ${s.summary} ${s.symbols.join(" ")}`.toLowerCase().includes(text)));
 }
+
+/** Only the latest news: of the last day, or of a longer time when little happened. */
+export function newest(stories: readonly Story[], now: number, least = 5): Story[] {
+  for (const hours of [24, 72]) {
+    const fresh = stories.filter((s) => now - s.time <= hours * 3_600_000);
+    if (fresh.length >= least) return fresh;
+  }
+  return [...stories];
+}

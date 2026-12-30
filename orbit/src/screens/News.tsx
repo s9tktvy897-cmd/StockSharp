@@ -2,14 +2,16 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useGeneralNews, useNewsOf } from "../api/company";
 import { NewsList } from "../components/NewsList";
 import { Loading, Message, Panel } from "../components/Panel";
-import { type NewsFilter, filterNews, mergeNews } from "../lib/news";
+import { type NewsFilter, filterNews, mergeNews, newest } from "../lib/news";
 import { useUser } from "../state/user";
 import { useView } from "../state/view";
 
 const STREAMS = [["algemeen", "Algemeen"], ["aandeel", "Per aandeel"], ["lijst", "Mijn lijst"]] as const;
 type Stream = (typeof STREAMS)[number][0];
 const MAX_SYMBOLS = 15;
-const NONE: NewsFilter = { source: "", lang: "", hours: 0, text: "" };
+/** Not a number of hours, but "as short as possible". */
+const NEWEST = -1;
+const NONE: NewsFilter = { source: "", lang: "", hours: NEWEST, text: "" };
 
 export default function News() {
   const { symbol, listId } = useView();
@@ -29,7 +31,7 @@ export default function News() {
   const answers = queries.map((q) => q.data);
   const stories = useMemo(() => mergeNews(answers.flatMap((a) => a?.items ?? [])), [...answers, answers.length]); // eslint-disable-line
   const sources = useMemo(() => [...new Set(stories.map((s) => s.source))].sort(), [stories]);
-  const shown = filterNews(stories, filter, Date.now());
+  const shown = filter.hours === NEWEST ? newest(filterNews(stories, { ...filter, hours: 0 }, Date.now()), Date.now()) : filterNews(stories, filter, Date.now());
   const waiting = queries.filter((q) => q.isPending).length;
   const problems = [...new Set([...answers.flatMap((a) => a?.problems ?? []), ...queries.flatMap((q) => (q.error ? [q.error.message] : []))])];
   const set = (patch: Partial<NewsFilter>) => setFilter({ ...filter, ...patch });
@@ -49,7 +51,7 @@ export default function News() {
             <option value="">Alle talen</option><option value="nl">Nederlands</option><option value="en">Engels</option>
           </select>
           <select aria-label="Tijd" value={filter.hours} onChange={(e) => set({ hours: Number(e.target.value) })}>
-            <option value={0}>Alle tijden</option><option value={1}>Laatste uur</option><option value={6}>Laatste 6 uur</option><option value={24}>Laatste dag</option>
+            <option value={NEWEST}>Nieuwste</option><option value={1}>Laatste uur</option><option value={6}>Laatste 6 uur</option><option value={24}>Laatste dag</option><option value={0}>Alles, ook ouder</option>
           </select>
           <span className="hint">{waiting > 0 ? `Nog ${waiting} van ${queries.length} laden` : `${shown.length} berichten`}{stream === "lijst" && (list?.symbols.length ?? 0) > MAX_SYMBOLS && `, van de eerste ${MAX_SYMBOLS} aandelen`}</span>
         </div>

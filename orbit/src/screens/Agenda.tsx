@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react";
 import type { EarningsDate } from "../../shared/company";
-import { useEarnings } from "../api/company";
+import { useAgenda } from "../api/company";
 import { useNames } from "../api/market";
 import { useNow } from "../components/Clocks";
 import { Panel } from "../components/Panel";
+import { Certainty } from "../components/ReportDate";
 import { Widget } from "../components/Widget";
 import { Await, Source } from "../components/tabs";
 import { compact, duration, num, time } from "../lib/format";
@@ -25,18 +26,20 @@ function Countdown({ next }: { next: EarningsDate }) {
       <button className="link" type="button" onClick={() => useView.getState().select(next.symbol, { screen: "terminal", tab: "analisten" })}>{next.symbol}</button>
       <b>{left > 0 ? duration(left) : "Vandaag verwacht"}</b>
       <span>{dayName.format(Date.parse(next.date))}{next.hour ? `, ${WHEN[next.hour]} van ${time(at)}` : ", tijd onbekend"}</span>
+      <Certainty date={next} />
     </p>
   );
 }
 
 export default function Agenda() {
-  const query = useEarnings();
   const { watchlists, portfolio } = useUser((s) => s.data);
   const [only, setOnly] = useState(false);
   const [phoneView, setPhoneView] = useState<"filters" | "movers">("filters");
   const mine = useMemo(() => new Set([...Object.values(watchlists).flatMap((l) => l.symbols), ...Object.values(portfolio).map((t) => t.symbol)]), [watchlists, portfolio]);
   const today = wallClock(Date.now(), NEW_YORK.zone).day;
-  const dates = (query.data?.dates ?? []).filter((d) => d.date >= today);
+  const until = new Date(Date.parse(today) + 21 * 86_400_000).toISOString().slice(0, 10);
+  const { calendar: query, dates: all, checking } = useAgenda(mine);
+  const dates = all.filter((d) => d.date >= today && d.date <= until);
   const own = dates.filter((d) => mine.has(d.symbol));
   const days = new Map<string, EarningsDate[]>();
   for (const d of only ? own : dates) days.set(d.date, [...(days.get(d.date) ?? []), d]);
@@ -62,18 +65,18 @@ export default function Agenda() {
                   <section key={day}>
                     <h3>{dayName.format(Date.parse(day))}</h3>
                     <table className="data">
-                      <thead><tr><th>Symbool</th><th>Bedrijf</th><th>Moment</th><th>Verwachte winst per aandeel</th><th>Verwachte omzet</th></tr></thead>
+                      <thead><tr><th>Symbool</th><th>Bedrijf</th><th>Moment</th><th>Datum</th><th>Verwachte winst per aandeel</th><th>Verwachte omzet</th></tr></thead>
                       <tbody>{list.map((d) => (
                         <tr key={d.symbol + d.quarter} data-mine={mine.has(d.symbol) || undefined}>
                           <th scope="row"><button className="link" type="button" onClick={() => useView.getState().select(d.symbol, { screen: "terminal", tab: "analisten" })}>{d.symbol}</button></th>
-                          <td>{names[d.symbol] ?? "–"}</td><td>{d.hour ? WHEN[d.hour] : "onbekend"}</td><td>{num(d.epsEstimate)}</td><td>{compact(d.revenueEstimate)}</td>
+                          <td>{names[d.symbol] ?? "–"}</td><td>{d.hour ? WHEN[d.hour] : "onbekend"}</td><td><Certainty date={d} /></td><td>{num(d.epsEstimate)}</td><td>{compact(d.revenueEstimate)}</td>
                         </tr>
                       ))}</tbody>
                     </table>
                     {total > list.length && <p className="hint">En nog {total - list.length} kleinere bedrijven.</p>}
                   </section>
                 ))}
-                <Source name="Finnhub" at={data.fetchedAt}>Datums kunnen wijzigen.</Source>
+                <Source name="Finnhub" at={data.fetchedAt}>Bij je eigen aandelen zoekt ORBIT de aangekondigde datum op in het nieuws. "Geschat" is een gok van de kalender en kan nog verschuiven.{checking > 0 && ` Nog ${checking} te controleren.`}</Source>
               </div>
             </>
           )}

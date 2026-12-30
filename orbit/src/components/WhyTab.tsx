@@ -97,7 +97,7 @@ export function WhyTab({ symbol }: { symbol: string }) {
         </ol>
         {events.length === 0 && (news?.isPending || filings.isPending ? <Loading /> : <p>Geen nieuws of SEC-meldingen in de anderhalve dag voor de laatste koers.</p>)}
         {filings.error && <p className="hint">{filings.error.message}</p>}
-        {next && <p className="hint">Volgende kwartaalcijfers: {day(next.date)}.</p>}
+        {next && <p className="hint">Volgende kwartaalcijfers: {day(next.date)}{next.basis ? "" : ", geschat"}.</p>}
       </section>
 
       <section>

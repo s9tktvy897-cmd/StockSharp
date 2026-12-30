@@ -22,14 +22,27 @@ export const useGeneralNews = () => useQuery(newsOf(null));
 export const useNewsOf = (symbols: readonly string[]) => useQueries({ queries: symbols.map(newsOf) });
 
 export const useCompany = (symbol: string) => useQuery({ queryKey: ["company", symbol], queryFn: () => via<Company>(`/company/${symbol}/profile`, 2), staleTime: HOUR });
-export const useAnalysts = (symbol: string) => useQuery({ queryKey: ["analysts", symbol], queryFn: () => via<Analysts>(`/company/${symbol}/analysts`, 3), staleTime: HOUR });
+export const useAnalysts = (symbol: string) => useQuery({ queryKey: ["analysts", symbol], queryFn: () => via<Analysts>(`/company/${symbol}/analysts`, 7), staleTime: HOUR });
 export const useStatements = (symbol: string) => useQuery({ queryKey: ["statements", symbol], queryFn: () => api<Statements>(`/company/${symbol}/statements`), staleTime: HOUR });
 const research = <T,>(symbol: string, part: string) => ({ queryKey: ["company", symbol, part], queryFn: () => api<T>(`/company/${symbol}/${part}`), staleTime: HOUR });
 export const useReport = (symbol: string) => useQuery(research<ReportView>(symbol, "report"));
 export const useCredit = (symbol: string) => useQuery(research<Credit>(symbol, "credit"));
 export const useRevisions = (symbol: string) => useQuery({ ...research<Revisions>(symbol, "revisions"), queryFn: () => via<Revisions>(`/company/${symbol}/revisions`, 1, 3) });
 export const useOptions = (symbol: string) => useQuery({ ...research<OptionsView>(symbol, "options"), queryFn: () => alpacaQueue.add(() => api<OptionsView>(`/company/${symbol}/options`), { cost: 6, priority: 2 }), staleTime: 10 * 60_000, retry: false });
-export const useEarnings = () => useQuery({ queryKey: ["earnings"], queryFn: () => via<{ dates: EarningsDate[]; fetchedAt: number }>("/earnings", 3, 3), staleTime: HOUR });
+export const useEarnings = () => useQuery({ queryKey: ["earnings"], queryFn: () => via<{ dates: EarningsDate[]; fetchedAt: number }>("/earnings", 5, 3), staleTime: HOUR });
+/**
+ * The calendar with, for the user's own shares, the date that the company announced instead of the guess.
+ * `checked`: how many of those are done.
+ */
+export function useAgenda(mine: ReadonlySet<string>) {
+  const calendar = useEarnings();
+  const guesses = calendar.data?.dates ?? [];
+  const own = [...new Set(guesses.filter((d) => mine.has(d.symbol)).map((d) => d.symbol))].slice(0, 40);
+  const checks = useQueries({ queries: own.map((s) => ({ queryKey: ["next", s], queryFn: () => via<{ next: EarningsDate | null }>(`/company/${s}/next`, 3, 3), staleTime: HOUR, refetchInterval: 2 * HOUR })) });
+  const sure = new Map(own.flatMap((s, i) => { const answer = checks[i]!.data; return answer ? [[s, answer.next] as const] : []; }));
+  const dates = [...guesses.filter((d) => !sure.has(d.symbol)), ...[...sure.values()].filter((d) => d !== null)].sort((a, b) => a.date.localeCompare(b.date) || (b.revenueEstimate ?? 0) - (a.revenueEstimate ?? 0));
+  return { calendar, dates, checking: own.length - sure.size - checks.filter((c) => c.error).length };
+}
 
 const of = <T,>(symbol: string, part: string) => ({ queryKey: ["ownership", symbol, part], queryFn: () => api<T>(`/ownership/${symbol}/${part}`), staleTime: HOUR });
 /** While reports are still unread, the next request reads the next ones. */

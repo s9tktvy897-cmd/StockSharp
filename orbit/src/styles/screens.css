@@ -286,7 +286,7 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 .countdown .link { font-weight: 600; font-size: 15px; }
 .agenda { display: grid; gap: 16px; }
 .agenda .data { margin: 0; table-layout: fixed; }
-.agenda .data :is(th, td):nth-child(-n + 3) { text-align: left; }
+.agenda .data :is(th, td):nth-child(-n + 4) { text-align: left; }
 .agenda .data :is(th, td) { overflow: hidden; text-overflow: ellipsis; padding-block: 3px; }
 .agenda .data :is(th, td):first-child { width: 78px; }
 .agenda .data td:nth-child(2) { font-family: var(--sans); }
@@ -306,7 +306,7 @@ a.btn { display: inline-flex; align-items: center; text-decoration: none; }
   .sector-price, .sectors .status { display: none; }
   .sector-bar { grid-row: 2; grid-column: 1 / -1; height: 8px; }
   .agenda .data { display: table; }
-  .agenda .data :is(th, td):is(:nth-child(3), :nth-child(4)) { display: none; }
+  .agenda .data :is(th, td):is(:nth-child(3), :nth-child(5)) { display: none; }
   .link { min-height: 44px; }
 }
 
@@ -649,3 +649,7 @@ button.relation-node:hover { border-color: rgb(255 255 255 / 0.6); scale: 1.04; 
   .relation-node small { display: none; }
   .chips button { min-height: 44px; align-items: center; }
 }
+
+.certainty { color: var(--ink-3); }
+.certainty a { color: var(--ink-2); }
+.certainty[data-sure]::before { content: "✓"; margin-right: 5px; color: var(--up); }

@@ -3,13 +3,14 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { type FigureKey, LINES, type Line, type Statement } from "../../shared/company";
 import { useAnalysts, useCompany, useNewsOf, useStatements } from "../api/company";
 import { compact, dateTime, day, direction, num, pct, price, signed } from "../lib/format";
-import { mergeNews } from "../lib/news";
+import { mergeNews, newest } from "../lib/news";
 import { useQuote } from "../state/quotes";
 import { useView } from "../state/view";
 import { AmountBars } from "./Bars";
 import { Dialog } from "./Dialog";
 import { External, forecastUrl } from "./External";
 import { NewsList } from "./NewsList";
+import { Certainty } from "./ReportDate";
 import { Peers } from "./Peers";
 import { Loading, Message } from "./Panel";
 import { RevisionsPart } from "./Revisions";
@@ -89,7 +90,19 @@ export function Overview({ symbol }: { symbol: string }) {
 export function StockNews({ symbol }: { symbol: string }) {
   const [query] = useNewsOf([symbol]);
   const stories = useMemo(() => mergeNews(query?.data?.items ?? []), [query?.data]);
-  return <Await query={query!} title="Het nieuws kan niet laden">{() => <NewsList stories={stories} empty={`De afgelopen 7 dagen vond Finnhub geen nieuws over ${symbol}.`} />}</Await>;
+  const [all, setAll] = useState(false);
+  const fresh = newest(stories, Date.now());
+  const older = stories.length - fresh.length;
+  return (
+    <Await query={query!} title="Het nieuws kan niet laden">
+      {() => (
+        <>
+          <NewsList stories={all ? stories : fresh} empty={`De afgelopen 7 dagen vond Finnhub geen nieuws over ${symbol}.`} />
+          {older > 0 && !all && <div className="pad"><button className="btn" type="button" onClick={() => setAll(true)}>Toon ook {older} oudere berichten</button></div>}
+        </>
+      )}
+    </Await>
+  );
 }
 
 const LINE_TEXT: Record<Line, string> = {
@@ -210,7 +223,7 @@ export function AnalystTab({ symbol }: { symbol: string }) {
                   })}</tbody>
                 </table>
               )}
-              <p className="lead">{a.next ? <>Volgende cijfers: <b>{day(a.next.date)}{a.next.hour && HOUR_TEXT[a.next.hour]}</b>. Analisten verwachten {compact(a.next.revenueEstimate)} omzet en een winst per aandeel van {num(a.next.epsEstimate)}. De datum kan nog wijzigen.</> : "De datum van de volgende cijfers is nog niet bekend."}</p>
+              <p className="lead">{a.next ? <>Volgende cijfers: <b>{day(a.next.date)}{a.next.hour && HOUR_TEXT[a.next.hour]}</b>. Analisten verwachten {compact(a.next.revenueEstimate)} omzet en een winst per aandeel van {num(a.next.epsEstimate)}. <Certainty date={a.next} /></> : "De datum van de volgende cijfers is nog niet bekend."}</p>
             </section>
             <Source name={a.source} at={a.fetchedAt}>De verwachte en echte winst zijn aangepast voor eenmalige posten en wijken daarom af van de cijfers bij de SEC. Adviezen van analisten zijn meningen.</Source>
           </>

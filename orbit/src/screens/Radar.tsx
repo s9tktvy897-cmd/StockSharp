@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { RequestError } from "../api/client";
-import { useBreadth, useDaily, useEarnings, useMacro, useRecent } from "../api/company";
+import { useBreadth, useAgenda, useDaily, useMacro, useRecent } from "../api/company";
 import { External } from "../components/External";
 import { Loading, Message, Panel } from "../components/Panel";
 import { describe8K } from "../components/WhyTab";
@@ -28,7 +28,7 @@ function Signals() {
   const symbols = useMemo(() => [...new Set([...Object.values(portfolio).map((t) => t.symbol), ...Object.values(watchlists).flatMap((l) => l.symbols)])].slice(0, MAX), [watchlists, portfolio]);
   const daily = useDaily(symbols);
   const recent = useRecent(symbols);
-  const earnings = useEarnings();
+  const { calendar: earnings, dates: reports } = useAgenda(useMemo(() => new Set(symbols), [symbols]));
   const [kind, setKind] = useState<Signal["kind"] | "">("");
   const now = Date.now();
   const signals = useMemo(() => {
@@ -43,10 +43,10 @@ function Signals() {
       for (const n of q.data?.notices ?? []) out.push({ symbol, kind: "8-K", text: `Melding aan de SEC: ${describe8K(n)}`, basis: `${n.form}, onderdeel ${n.items.join(" en ") || "onbekend"}, ingediend ${dateTime(n.accepted)}`, strength: 1, day: n.filed, url: n.url });
     });
     const soon = new Date(now + 7 * 86_400_000).toISOString().slice(0, 10);
-    for (const e of earnings.data?.dates ?? [])
-      if (symbols.includes(e.symbol) && e.date <= soon) out.push({ symbol: e.symbol, kind: "cijfers", text: "Kwartaalcijfers binnen een week", basis: `Verwacht op ${day(e.date)}, volgens Finnhub. De datum kan wijzigen`, strength: 1, day: e.date });
+    for (const e of reports)
+      if (symbols.includes(e.symbol) && e.date >= new Date(now).toISOString().slice(0, 10) && e.date <= soon) out.push({ symbol: e.symbol, kind: "cijfers", text: "Kwartaalcijfers binnen een week", basis: e.basis ? `Op ${day(e.date)}, volgens ${e.basis.source}` : `Geschat op ${day(e.date)}. Nog niet bevestigd`, strength: 1, day: e.date });
     return out.sort((a, b) => b.strength - a.strength || a.symbol.localeCompare(b.symbol));
-  }, [daily.data, recent.map((r) => r.dataUpdatedAt).join(), earnings.data, symbols]); // eslint-disable-line
+  }, [daily.data, recent.map((r) => r.dataUpdatedAt).join(), reports.map((r) => r.symbol + r.date).join(), symbols]); // eslint-disable-line
   // Funds do not report insiders; that is not a failure.
   const reading = recent.filter((r) => r.isPending).length;
   const failed = recent.find((r) => r.error && !(r.error instanceof RequestError && r.error.status === 404))?.error?.message;

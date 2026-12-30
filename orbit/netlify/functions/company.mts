@@ -1,7 +1,7 @@
 import type { Config } from "@netlify/functions";
 import { ApiError, json, secured } from "../../server/http.ts";
 import { symbolFrom } from "../../server/params.ts";
-import { analysts, company, peers } from "../../server/sources/company.ts";
+import { analysts, company, nextEarnings, peers } from "../../server/sources/company.ts";
 import { credit } from "../../server/sources/credit.ts";
 import { options } from "../../server/sources/options.ts";
 import { report } from "../../server/sources/report.ts";
@@ -11,6 +11,7 @@ import { attention } from "../../server/sources/wikipedia.ts";
 
 const PARTS: Record<string, (symbol: string) => Promise<unknown>> = {
   profile: company, analysts, statements, attention, options, report, credit, revisions,
+  next: async (symbol) => ({ next: await nextEarnings(symbol) }),
   peers: async (symbol) => ({ peers: await peers(symbol) }),
 };
 

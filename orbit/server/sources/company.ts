@@ -4,6 +4,9 @@ import { blobCached } from "../blobcache.ts";
 import { cached } from "../cache.ts";
 import { httpsUrl } from "../text.ts";
 import { finnhub } from "./finnhub.ts";
+import { recentCompanyNews } from "./news.ts";
+import { announcedDate, settle, usualHour } from "./reportDate.ts";
+import { filings } from "./sec.ts";
 import { finite } from "./upstream.ts";
 
 const HOURS = 3_600_000;
@@ -48,31 +51,42 @@ function toDates(raw: RawCalendar): EarningsDate[] {
       : []).sort((a, b) => a.date.localeCompare(b.date));
 }
 
-/** The next three weeks, for all companies. The source cuts off long periods, so it is asked week by week. */
-export const earningsCalendar = (): Promise<{ dates: EarningsDate[]; fetchedAt: number }> => blobCached(`earnings-v1/${day(Date.now())}`, 6 * HOURS, async () => {
+/** From a week ago up to four weeks ahead, for all companies. The source cuts off long periods, so it is asked week by week. */
+export const earningsCalendar = (): Promise<{ dates: EarningsDate[]; fetchedAt: number }> => blobCached(`earnings-v2/${day(Date.now())}`, 2 * HOURS, async () => {
   const now = Date.now();
-  const weeks = await Promise.all([0, 1, 2].map((w) =>
+  const weeks = await Promise.all([-1, 0, 1, 2, 3].map((w) =>
     finnhub<RawCalendar>("/calendar/earnings", { from: day(now + w * 7 * 24 * HOURS), to: day(now + (w * 7 + 6) * 24 * HOURS) })));
   return { dates: weeks.flatMap(toDates).sort((a, b) => a.date.localeCompare(b.date) || (b.revenueEstimate ?? 0) - (a.revenueEstimate ?? 0)), fetchedAt: now };
 });
 
 export const nextEarnings = (symbol: string): Promise<EarningsDate | null> => cached(`next-earnings/${symbol}`, HOURS, async () => {
   const now = Date.now();
-  return toDates(await finnhub<RawCalendar>("/calendar/earnings", { symbol, from: day(now), to: day(now + 100 * 24 * HOURS) }))[0] ?? null;
+  const today = day(now);
+  const [raw, news, about, accepted] = await Promise.all([
+    finnhub<RawCalendar>("/calendar/earnings", { symbol, from: day(now - 14 * 24 * HOURS), to: day(now + 100 * 24 * HOURS) }),
+    recentCompanyNews(symbol, now).catch(() => []), company(symbol).catch(() => null),
+    filings(symbol).then(({ list }) => list.filter((f) => f.items.includes("2.02")).map((f) => f.accepted), () => []),
+  ]);
+  const done = new Set((raw.earningsCalendar ?? []).filter((r) => finite(r.epsActual) !== null).map((r) => String(r.date)));
+  return settle(toDates(raw).map((d) => ({ ...d, reported: done.has(d.date) })), announcedDate(news, about?.profile?.name ?? symbol, symbol, today), symbol, today, usualHour(accepted));
 });
 
 type RawRating = Record<"period", string> & Record<"strongBuy" | "buy" | "hold" | "sell" | "strongSell", number>;
 type RawEarning = { year?: number; quarter?: number; estimate?: number | null; actual?: number | null };
 
-export const analysts = (symbol: string): Promise<Analysts> => blobCached(`analysts-v1/${symbol}`, 6 * HOURS, async () => {
+const opinions = (symbol: string): Promise<Omit<Analysts, "next">> => blobCached(`analysts-v2/${symbol}`, 6 * HOURS, async () => {
   const now = Date.now();
-  const [ratings, earnings, next] = await Promise.all([
-    finnhub<RawRating[]>("/stock/recommendation", { symbol }), finnhub<RawEarning[]>("/stock/earnings", { symbol }), nextEarnings(symbol),
+  const [ratings, earnings] = await Promise.all([
+    finnhub<RawRating[]>("/stock/recommendation", { symbol }), finnhub<RawEarning[]>("/stock/earnings", { symbol }),
   ]);
   return {
     ratings: ratings.map(({ period, strongBuy, buy, hold, sell, strongSell }) => ({ period, strongBuy, buy, hold, sell, strongSell })).sort((a, b) => a.period.localeCompare(b.period)).slice(-12),
     earnings: earnings.map((e) => ({ year: e.year ?? 0, quarter: e.quarter ?? 0, estimate: finite(e.estimate), actual: finite(e.actual) })),
-    next,
     source: "Finnhub", fetchedAt: now,
   };
 });
+/** The date is looked up more often than the rest, because companies move it. */
+export async function analysts(symbol: string): Promise<Analysts> {
+  const [rest, next] = await Promise.all([opinions(symbol), nextEarnings(symbol)]);
+  return { ...rest, next };
+}

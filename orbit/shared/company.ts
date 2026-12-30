@@ -35,7 +35,11 @@ export type Company = { profile: Profile | null; figures: Partial<Record<FigureK
 
 export type Rating = { period: string; strongBuy: number; buy: number; hold: number; sell: number; strongSell: number };
 export type EarningsResult = { year: number; quarter: number; estimate: number | null; actual: number | null };
-export type EarningsDate = { symbol: string; date: string; hour: "voor" | "na" | "tijdens" | null; epsEstimate: number | null; revenueEstimate: number | null; quarter: number; year: number };
+export type EarningsDate = { symbol: string; date: string; hour: "voor" | "na" | "tijdens" | null; epsEstimate: number | null; revenueEstimate: number | null; quarter: number; year: number;
+  /** Who says so. Without it the date is a guess of the calendar. */
+  basis?: { kind: "bedrijf" | "bericht"; source: string; url: string; time: number };
+  /** The date the calendar still gives, when that is another one. */
+  guessed?: string };
 export type Analysts = { ratings: Rating[]; earnings: EarningsResult[]; next: EarningsDate | null; source: string; fetchedAt: number };
 
 export const LINES = ["revenue", "grossProfit", "operatingIncome", "netIncome", "eps", "operatingCashFlow", "capex"] as const;

@@ -52,3 +52,9 @@ export async function companyNews(symbol: string, now = Date.now()): Promise<New
     fromFinnhub(await finnhub<RawNews[]>("/company-news", { symbol, from: day(now - 7 * 86_400_000), to: day(now) }), symbol));
   return { items: [...items].sort((a, b) => b.time - a.time).slice(0, 120), problems: [] };
 }
+
+/** Five weeks: long enough for the announcement of the next results. */
+export const recentCompanyNews = (symbol: string, now: number): Promise<NewsItem[]> => {
+  const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+  return cached(`news-long/${symbol}`, 3_600_000, async () => fromFinnhub(await finnhub<RawNews[]>("/company-news", { symbol, from: day(now - 35 * 86_400_000), to: day(now) }), symbol));
+};

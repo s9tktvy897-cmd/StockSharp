@@ -5,7 +5,7 @@ import { type DehydratedState, type QueryClient, dehydrate, hydrate } from "@tan
  * Every figure carries its own date. Prices, candles and account data are never kept here.
  */
 const KEY = "orbit-figures-v1";
-const KEEP = new Set(["macro", "economy", "deals", "fund", "world", "breadth", "company", "analysts", "statements", "peers", "names", "ownership", "earnings"]);
+const KEEP = new Set(["macro", "economy", "deals", "fund", "breadth", "company", "analysts", "statements", "peers", "names", "ownership"]);
 const MAX_AGE = 3 * 86_400_000;
 /** Browsers give about five million characters; this leaves room for the rest of the app. */
 const MAX_SIZE = 1_500_000;

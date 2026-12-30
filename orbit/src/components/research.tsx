@@ -63,7 +63,7 @@ export function OptionsTab({ symbol }: { symbol: string }) {
                 {!next ? <p className="hint">De datum van de volgende cijfers is niet bekend.</p> : !event ? <p className="hint">De cijfers van {day(next.date)} vallen na de laatste optie die ik heb opgehaald.</p> : (
                   <>
                     <dl className="facts">
-                      <div><dt>Volgende cijfers</dt><dd>{day(next.date)}</dd></div>
+                      <div><dt>Volgende cijfers{next.basis ? "" : " (geschat)"}</dt><dd>{day(next.date)}</dd></div>
                       <div><dt>Verwacht op die dag</dt><dd>{event.day === null ? "–" : around(event.day)}</dd></div>
                       <div><dt>Eerdere keren gemiddeld</dt><dd>{past.length > 0 ? around(mean(past)) : "–"}</dd></div>
                     </dl>
