@@ -1,0 +1,52 @@
+{
+  "name": "orbit-terminal",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "start": "npm run build && node scripts/serve.mts",
+    "server": "node scripts/serve.mts",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "wachtwoord": "node scripts/hash-password.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/libre-franklin": "^6.0.2",
+    "@netlify/blobs": "^11.1.15",
+    "@netlify/functions": "^7.1.1",
+    "@tanstack/react-query": "^5.109.0",
+    "d3-geo": "^3.1.2",
+    "fast-xml-parser": "^5.12.2",
+    "lightweight-charts": "^5.4.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "smol-toml": "^1.9.1",
+    "topojson-client": "^3.1.0",
+    "unpdf": "^3.1.1",
+    "world-atlas": "^2.0.2",
+    "zustand": "^5.1.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.63.0",
+    "@types/d3-geo": "^3.1.1",
+    "@types/geojson": "^7946.0.16",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/topojson-client": "^3.1.5",
+    "@types/topojson-specification": "^1.0.5",
+    "@vitejs/plugin-react": "^6.4.0",
+    "sharp": "^0.35.6",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2"
+  }
+}
