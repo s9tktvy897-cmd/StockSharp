@@ -68,6 +68,32 @@ test("shares that move: rises and falls together, and how it turned out", async 
   await expect(page.locator(".detail")).toBeVisible();
 });
 
+test("quant: risk, chances, tested rules, and the own shares ranked", async ({ page }) => {
+  await mockMarket(page);
+  await login(page, "/?s=NVDA");
+  await command(page, "NVDA QUANT");
+  const risk = page.locator('[data-panel="quant-risico"]');
+  await expect(risk).toContainText("Sharpe");
+  await expect(risk).toContainText("Veilige rente: 4,50%");
+  await expect(page.locator(".quant-head .logo img")).toBeVisible();
+  await risk.getByRole("button", { name: "Alles" }).click();
+  const chances = page.locator('[data-panel="quant-kansen"]');
+  await expect(chances).toContainText("geen voorspelling");
+  const area = chances.locator(".plot-area");
+  await area.scrollIntoViewIfNeeded();
+  await area.hover();
+  await expect(chances.locator(".plot-read time")).toHaveText(/^\d+ beursdagen$/);
+  const rules = page.locator('[data-panel="quant-regels"]');
+  await expect(rules.locator("tbody tr")).toHaveCount(6);
+  await rules.getByRole("button", { name: "Momentum" }).click();
+  await expect(rules.locator(".plot-read")).toContainText("Momentum");
+  const ranked = page.locator('[data-panel="quant-factoren"] tbody tr');
+  await expect(ranked.first()).toBeVisible();
+  // A symbol from the command bar stays on this screen.
+  await command(page, "AMD");
+  await expect(page.locator(".quant-head h2")).toHaveText("AMD");
+});
+
 test("live news: a report shows at once, and new results refresh the day", async ({ page }) => {
   const market = await mockMarket(page);
   let items: object[] = [];
@@ -168,7 +194,7 @@ for (const size of Object.keys(SIZES) as Size[])
     const page = await open(browser, size);
     await mockMarket(page);
     await login(page, "/?s=NVDA");
-    for (const screen of ["NVDA RELATIES", "KANSEN", "MACRO", "FONDSEN", "OVERNAMES", "BEGRIPPEN"]) {
+    for (const screen of ["NVDA RELATIES", "KANSEN", "NVDA QUANT", "MACRO", "FONDSEN", "OVERNAMES", "BEGRIPPEN"]) {
       await command(page, screen);
       await expect(page.locator("main .panel:visible").first()).toBeVisible();
       await page.waitForTimeout(400);

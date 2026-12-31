@@ -66,6 +66,16 @@ export const GLOSSARY: readonly TermGroup[] = [
   ] },
   { title: "Buiten de beurs", terms: [
   ] },
+  { title: "Quant", terms: [
+    { name: "Sharpe-ratio", text: "Hoeveel een aandeel opbracht voor elke eenheid onrust. Boven 1 is goed, onder 0 bracht spaargeld meer op.", formula: "(rendement − veilige rente) ÷ onrust, per jaar", source: "Berekend door ORBIT", at: { screen: "quant" } },
+    { name: "Sortino-ratio", text: "Zoals de Sharpe-ratio, maar alleen de onrust naar beneden telt.", source: "Berekend door ORBIT", at: { screen: "quant" } },
+    { name: "Grootste daling (drawdown)", text: "Het diepste verlies van een top naar het laagste punt erna.", source: "Berekend door ORBIT", at: { screen: "quant" } },
+    { name: "VaR 95%", text: "Value at Risk: het dagverlies dat op één van de twintig dagen werd overschreden.", source: "Berekend door ORBIT", at: { screen: "quant" } },
+    { name: "Mogelijke koersen", text: "Een berekening met duizenden willekeurige paden uit echte dagen (Monte Carlo). Laat zien hoe ver de koers kan komen, niet welke kant hij op gaat.", source: "Berekend door ORBIT", at: { screen: "quant" } },
+    { name: "Backtest", text: "Een regel uitproberen op oude koersen. Een mooi resultaat kan toeval zijn, vooral als je veel regels probeert.", source: "Berekend door ORBIT", at: { screen: "quant" } },
+    { name: "Momentum", text: "De verandering over een jaar, zonder de laatste maand.", formula: "koers een maand geleden ÷ koers een jaar geleden − 1", source: "Berekend door ORBIT", at: { screen: "quant" } },
+    { name: "Paren", text: "Twee aandelen die meestal samen bewegen. De afstand laat zien hoe ver ze nu uit elkaar liggen.", formula: "(verhouding − gemiddelde van 60 dagen) ÷ standaardafwijking", source: "Berekend door ORBIT", at: { screen: "quant" } },
+  ] },
   { title: "Gebeurtenissen", terms: [
     { name: "Relatief volume", text: "Hoeveel er vandaag wordt verhandeld tegenover een normale dag op hetzelfde moment. Bij 3× is er drie keer zoveel handel, vaak door nieuws.", formula: "volume tot nu ÷ (gemiddelde van 20 dagen × deel van de dag)", source: ALP, at: { screen: "kansen" } },
     { name: "Sterke beweging", text: "Hoe vaak een aandeel het afgelopen jaar binnen vijf beursdagen minstens 10% steeg of daalde. Het zegt niet welke kant het nu op gaat.", source: ALP, at: { screen: "kansen" } },

@@ -11,6 +11,7 @@ import { AnalystTab, Figures, Overview, StockNews } from "./tabs";
 import { TABS } from "./tabNames";
 import { Loading } from "./Panel";
 import { ahead } from "../lib/ahead";
+import { Logo } from "./Logo";
 
 // The first screen needs only the overview; the rest comes in by itself when the browser has nothing to do.
 const [live, why, research, ownership, relations] = [
@@ -53,6 +54,7 @@ export function QuoteHead({ symbol }: { symbol: string }) {
   const change = changeOf(quote);
   return (
     <div className="quote-head">
+      <Logo symbol={symbol} large />
       <strong className="quote-symbol">{symbol}</strong>
       {name && <span className="quote-name">{name}</span>}
       {quote ? (

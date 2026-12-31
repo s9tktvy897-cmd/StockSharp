@@ -10,6 +10,7 @@ import { SECTORS, sectorOf } from "../lib/sectors";
 import { newId, useUser } from "../state/user";
 import { type Quote, useQuotes } from "../state/quotes";
 import { useView } from "../state/view";
+import { Logo } from "../components/Logo";
 
 const SIDES = { buy: "Koop", sell: "Verkoop", split: "Splitsing" } as const;
 const newYorkDay = (ms: number) => wallClock(ms, "America/New_York").day;
@@ -134,7 +135,7 @@ export default function Portfolio() {
                       const held = p.quantity > 0;
                       return (
                         <tr key={p.symbol} data-dim={held ? undefined : true}>
-                          <th scope="row"><button className="link" onClick={() => select(p.symbol, { screen: "terminal" })}>{p.symbol}</button></th>
+                          <th scope="row"><button className="link with-logo" onClick={() => select(p.symbol, { screen: "terminal" })}><Logo symbol={p.symbol} />{p.symbol}</button></th>
                           <td>{held ? num(p.quantity, Number.isInteger(p.quantity) ? 0 : 4) : "verkocht"}</td>
                           <td>{held ? price(p.averageUsd) : "–"}</td>
                           <td>{price(quotes.get(p.symbol)?.last)}</td>
@@ -194,7 +195,7 @@ export default function Portfolio() {
                   <tr key={t.id}>
                     <td>{t.date.split("-").reverse().join("-")}</td>
                     <td>{SIDES[t.side]}</td>
-                    <th scope="row">{t.symbol}</th>
+                    <th scope="row"><span className="with-logo"><Logo symbol={t.symbol} />{t.symbol}</span></th>
                     <td>{num(t.quantity, Number.isInteger(t.quantity) ? 0 : 4)}</td>
                     <td>{t.side === "split" ? "–" : money(t.price, t.currency)}</td>
                     <td>{t.side === "split" ? "–" : money(t.fee, t.currency)}</td>

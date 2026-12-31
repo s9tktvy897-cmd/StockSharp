@@ -11,6 +11,7 @@ import { dateTime, duration } from "../lib/format";
 import { EXCHANGES, NEW_YORK, PHASE_LABEL, marketStatus, toUtc, wallClock } from "../lib/marketHours";
 import { useUser } from "../state/user";
 import { useView } from "../state/view";
+import { Logo } from "../components/Logo";
 
 const REGIONS: readonly (Region & { part: Part | null })[] = [
   { name: "Wereld", at: null, part: null },
@@ -60,7 +61,7 @@ function Upcoming() {
                 const left = toUtc(d.date, d.hour === "na" ? 960 : 570, NEW_YORK.zone) - now;
                 return (
                   <li key={d.symbol + d.date}>
-                    <button className="link" type="button" onClick={() => useView.getState().select(d.symbol, { screen: "terminal", tab: "analisten" })}>{d.symbol}</button>
+                    <button className="link with-logo" type="button" onClick={() => useView.getState().select(d.symbol, { screen: "terminal", tab: "analisten" })}><Logo symbol={d.symbol} />{d.symbol}</button>
                     <span>{day.format(Date.parse(d.date))}{d.hour === "voor" ? ", voor opening" : d.hour === "na" ? ", na sluiting" : ""}{d.basis ? "" : ", geschat"}</span>
                     <b>{left > 0 ? `over ${duration(left)}` : "vandaag"}</b>
                   </li>

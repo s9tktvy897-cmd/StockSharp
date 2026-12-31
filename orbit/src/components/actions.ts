@@ -34,14 +34,16 @@ export function addAlert(symbol: string, rule: Alert["rule"], level: number): vo
 export function execute(command: Command): string | null {
   const view = useView.getState();
   // From a screen without a stock in it, a stock command leads back to the terminal.
-  const screen = view.screen === "grafieken" ? "grafieken" : "terminal";
+  const screen = view.screen === "grafieken" || view.screen === "quant" ? view.screen : "terminal";
+  const chart = screen === "quant" ? "terminal" : screen;
   switch (command.kind) {
     case "symbol": view.select(command.symbol, { screen }); break;
-    case "timeframe": view.select(command.symbol, { screen }); setTimeframe(command.timeframe); break;
+    case "timeframe": view.select(command.symbol, { screen: chart }); setTimeframe(command.timeframe); break;
+    case "quant": view.select(command.symbol, { screen: "quant" }); break;
     case "tab": view.select(command.symbol, { tab: command.tab, screen: "terminal" }); break;
-    case "vwap": view.select(command.symbol, { screen }); showVwap(); break;
+    case "vwap": view.select(command.symbol, { screen: chart }); showVwap(); break;
     case "compare":
-      view.select(command.symbols[0], { screen });
+      view.select(command.symbols[0], { screen: chart });
       view.setCompare(command.symbols[1]);
       break;
     case "add": addToList(command.symbol); break;

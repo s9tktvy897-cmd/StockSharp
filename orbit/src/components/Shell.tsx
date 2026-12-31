@@ -21,6 +21,7 @@ const Charts = lazy(ahead(() => import("../screens/Charts")));
 const News = lazy(ahead(() => import("../screens/News")));
 const Radar = lazy(ahead(() => import("../screens/Radar")));
 const Movers = lazy(ahead(() => import("../screens/Movers")));
+const Quant = lazy(ahead(() => import("../screens/Quant")));
 const Heatmap = lazy(ahead(() => import("../screens/Heatmap")));
 const Sectors = lazy(ahead(() => import("../screens/Sectors")));
 const Agenda = lazy(ahead(() => import("../screens/Agenda")));
@@ -104,6 +105,7 @@ function Screen({ onLogout }: { onLogout: () => Promise<void> }) {
     case "nieuws": return <News />;
     case "radar": return <Radar />;
     case "kansen": return <Movers />;
+    case "quant": return <Quant />;
     case "heatmap": return <Heatmap />;
     case "sectoren": return <Sectors />;
     case "agenda": return <Agenda />;

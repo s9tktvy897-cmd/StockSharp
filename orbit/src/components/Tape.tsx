@@ -5,6 +5,7 @@ import { changePctOf, useQuote } from "../state/quotes";
 import { useUser } from "../state/user";
 import { External } from "./External";
 import { useView } from "../state/view";
+import { Logo } from "./Logo";
 
 function Item({ symbol, hidden }: { symbol: string; hidden: boolean }) {
   const quote = useQuote(symbol);
@@ -12,7 +13,7 @@ function Item({ symbol, hidden }: { symbol: string; hidden: boolean }) {
   const arrow = { up: "▲", down: "▼", flat: "" }[direction(change)];
   return (
     <button type="button" tabIndex={hidden ? -1 : 0} onClick={() => useView.getState().select(symbol, { screen: "terminal" })}>
-      <b>{symbol}</b> {price(quote?.last)} <span data-dir={direction(change)}>{arrow} {pct(change)}</span>
+      <Logo symbol={symbol} /><b>{symbol}</b> {price(quote?.last)} <span data-dir={direction(change)}>{arrow} {pct(change)}</span>
     </button>
   );
 }

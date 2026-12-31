@@ -2,7 +2,7 @@ import { parseNumber } from "./format";
 
 export type Screen =
   | "terminal" | "grafieken" | "heatmap" | "sectoren" | "nieuws" | "wereld"
-  | "agenda" | "screener" | "radar" | "kansen" | "macro" | "fondsen" | "overnames" | "portefeuille" | "alerts" | "begrippen" | "instellingen";
+  | "agenda" | "screener" | "radar" | "kansen" | "quant" | "macro" | "fondsen" | "overnames" | "portefeuille" | "alerts" | "begrippen" | "instellingen";
 export type Tab = "overzicht" | "live" | "nieuws" | "cijfers" | "analisten" | "insiders" | "opties" | "short" | "schuld" | "jaarverslag" | "relaties" | "notities" | "waarom";
 export const TIMEFRAMES = ["1m", "5m", "15m", "30m", "1u", "4u", "1D", "1W", "1M"] as const;
 export type Timeframe = (typeof TIMEFRAMES)[number];
@@ -10,6 +10,7 @@ export type Timeframe = (typeof TIMEFRAMES)[number];
 export type Command =
   | { kind: "symbol"; symbol: string }
   | { kind: "timeframe"; symbol: string; timeframe: Timeframe }
+  | { kind: "quant"; symbol: string }
   | { kind: "tab"; symbol: string; tab: Tab }
   | { kind: "vwap"; symbol: string }
   | { kind: "compare"; symbols: [string, string] }
@@ -24,7 +25,7 @@ export const SCREEN_WORDS: Record<string, Screen> = {
   TERMINAL: "terminal", GRAFIEK: "grafieken", HEAT: "heatmap", SECTOR: "sectoren", NIEUWS: "nieuws",
   WERELD: "wereld", AGENDA: "agenda", SCREEN: "screener", RADAR: "radar", PORT: "portefeuille",
   ALERTS: "alerts", INSTEL: "instellingen",
-  KANSEN: "kansen", STIJGERS: "kansen",
+  QUANT: "quant", KANSEN: "kansen", STIJGERS: "kansen",
   MACRO: "macro", FONDSEN: "fondsen", OVERNAMES: "overnames", BEGRIPPEN: "begrippen",
   // The codes of a Bloomberg terminal, as far as they are not the ticker of a listed company (ECO, IP, SI, FA and OWN are).
   HFS: "fondsen", MARB: "overnames", ECTR: "macro", CCRV: "macro", DEBT: "macro", YAS: "macro", FLDS: "begrippen", BMAP: "wereld", SRCH: "screener",
@@ -53,6 +54,7 @@ export const HELP: readonly { input: string; result: string }[] = [
   { input: "NVDA RELATIES", result: "Kaart van klanten, leveranciers en concurrenten" },
   { input: "NVDA SCHULD", result: "Schulden, rente en kredietopslag" },
   { input: "NVDA WAAROM", result: "Mogelijke oorzaken van de beweging" },
+  { input: "NVDA QUANT", result: "Risico, kansen en geteste regels" },
   { input: "VS NVDA AMD", result: "Vergelijkt twee aandelen" },
   { input: "ADD AAPL", result: "Voegt toe aan de watchlist" },
   { input: "ALERT NVDA > 150", result: "Prijsalert boven (>) of onder (<) een niveau" },
@@ -122,6 +124,7 @@ export function parseCommand(input: string): Command {
   const timeframe = parseTimeframe(second);
   if (timeframe) return { kind: "timeframe", symbol, timeframe };
   const word = second.toUpperCase();
+  if (word === "QUANT") return { kind: "quant", symbol };
   if (word === "VWAP") return { kind: "vwap", symbol };
   if (Object.hasOwn(TAB_WORDS, word)) return { kind: "tab", symbol, tab: TAB_WORDS[word]! };
   return error(`"${second}" ken ik niet. HELP toont alles.`);

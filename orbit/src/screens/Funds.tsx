@@ -6,6 +6,7 @@ import { Loading, Message, Panel } from "../components/Panel";
 import { Await } from "../components/tabs";
 import { compact, day, direction, num, pct } from "../lib/format";
 import { useView } from "../state/view";
+import { Logo } from "../components/Logo";
 
 /** Well-known funds, by their number at the SEC. The numbers come from the list of the SEC itself. */
 const KNOWN: readonly [title: string, funds: FundHit[]][] = [
@@ -25,7 +26,7 @@ const FITS: Record<Exclude<Filter, "gone">, (p: Position) => boolean> = {
 const OPTION = { call: "Callopties", put: "Putopties" } as const;
 
 const Share = ({ symbol, name, option }: Pick<Position, "symbol" | "name" | "option">) => (
-  <th scope="row">{symbol ? <button className="link" type="button" onClick={() => useView.getState().select(symbol, { screen: "terminal", tab: "insiders" })}>{symbol}</button> : "–"}<small>{name}{option && `, ${OPTION[option]}`}</small></th>
+  <th scope="row">{symbol ? <button className="link with-logo" type="button" onClick={() => useView.getState().select(symbol, { screen: "terminal", tab: "insiders" })}><Logo symbol={symbol} />{symbol}</button> : "–"}<small>{name}{option && `, ${OPTION[option]}`}</small></th>
 );
 
 function Holdings({ f }: { f: Fund }) {

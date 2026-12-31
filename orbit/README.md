@@ -21,6 +21,7 @@ nergens orders plaatsen en geeft geen koop- of verkoopadvies.
 | 12. Functies van een Bloomberg-terminal | Macro, Fondsen, Overnames, Begrippen, tabblad Relaties, en grote blokken in het tabblad Live |
 | 13. Cijferdatums | Cijferdatums komen nu uit het bericht van het bedrijf zelf |
 | 14. Live nieuws en Kansen | Nieuws komt vanzelf binnen en werkt cijferdatums meteen bij. Nieuw scherm met aandelen die hard kunnen bewegen. De server start sneller |
+| 15. Quant en logo's | Risico, mogelijke koersen, geteste regels, rangorde en paren. Logo's bij elk symbool |
 
 Een scherm zonder aangesloten bron zegt dat ook. Er staan nergens verzonnen koersen of berichten.
 
@@ -50,7 +51,7 @@ Typ ze in de zoekbalk. Met "bij een aandeel" zet je het symbool ervoor, zoals `N
 | `HFS` | Fondsen |
 | `MARB` | Overnames |
 | `ECTR`, `CCRV`, `YAS`, `DEBT` | Macro |
-| `KANSEN` | Eigen woorden van ORBIT, dus geen codes van Bloomberg |
+| `KANSEN`, `QUANT`, `NVDA QUANT` | Eigen woorden van ORBIT, dus geen codes van Bloomberg |
 | `AGENDA`, `SRCH`, `PORT`, `BMAP` | Agenda (bij Bloomberg `ECO`), Screener, Portefeuille, Wereld |
 
 `ECO`, `IP`, `SI`, `FA` en `OWN` zijn ook symbolen van echte bedrijven. Los getypt openen ze dus dat bedrijf.
@@ -173,6 +174,10 @@ het apparaat dat als laatste opslaat.
   minuten. Bronnen: Alpaca (Benzinga), Finnhub, NOS en de meldingen die bedrijven net bij de SEC inleverden. Gaat het over
   cijfers van een aandeel uit je lijsten, dan krijg je een melding en worden datum en cijfers opnieuw opgehaald, ook na 5 en
   30 minuten. De bron zelf kan later zijn dan het nieuws. Het schema kost ongeveer 200 verzoeken per uur.
+- **Quant:** alles is berekend uit de dagkoersen van Alpaca, zonder dividend. De mogelijke koersen zijn een berekening met
+  willekeurige oude dagen, geen voorspelling. De geteste regels handelen pas bij de opening na het signaal, met kosten.
+  Een regel die bij één aandeel werkte, kan toeval zijn.
+- **Logo's:** komen van Finnhub. De server maakt ze klein en bewaart ze 90 dagen. Fondsen hebben geen logo en krijgen een letter.
 - **Kansen:** toont waar veel beweging in zit, niet welke kant het op gaat. Sterke stijgingen en dalingen komen ongeveer even
   vaak voor. In het eigen onderzoek (`equity-research/reports/research/EINDRAPPORT_2026-10-10.md`) verdiende geen enkele
   selectie aantoonbaar geld na kosten. ORBIT schrijft elke lijst na sluiting op en telt vijf beursdagen later hoe hij afliep.

@@ -12,6 +12,7 @@ import { NEW_YORK, wallClock } from "../lib/marketHours";
 import { SECTORS } from "../lib/sectors";
 import { useUser } from "../state/user";
 import { useView } from "../state/view";
+import { Logo } from "../components/Logo";
 
 const MAX = 48;
 const KINDS: [Signal["kind"], string][] = [["volume", "Volume"], ["hoog", "Top 52 weken"], ["laag", "Bodem 52 weken"], ["gat", "Koersgat"], ["vwap", "VWAP"], ["insider", "Bestuurders"], ["8-K", "SEC-melding"], ["cijfers", "Cijfers"]];
@@ -68,7 +69,7 @@ function Signals() {
         {shown.map((s, i) => (
           <li key={i}>
             <button type="button" onClick={() => useView.getState().select(s.symbol, { screen: "terminal", tab: s.kind === "insider" ? "insiders" : s.kind === "cijfers" ? "analisten" : "waarom" })}>
-              <b>{s.symbol}</b><span data-kind={s.kind}>{KINDS.find(([k]) => k === s.kind)![1]}</span><strong>{s.text}</strong><small>{day(s.day)}</small>
+              <b className="with-logo"><Logo symbol={s.symbol} />{s.symbol}</b><span data-kind={s.kind}>{KINDS.find(([k]) => k === s.kind)![1]}</span><strong>{s.text}</strong><small>{day(s.day)}</small>
             </button>
             <p>{s.basis}. {s.url && <External href={s.url}>Bekijk de melding</External>}</p>
           </li>

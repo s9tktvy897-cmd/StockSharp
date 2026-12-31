@@ -8,6 +8,7 @@ import { watchSymbols } from "../state/feed";
 import { changePctOf, useQuotes } from "../state/quotes";
 import { useView } from "../state/view";
 import { Loading, Message } from "./Panel";
+import { Logo } from "./Logo";
 
 type Node = { symbol: string; name: string; note?: string };
 const TITLES: Record<Side, string> = { left: "Leveranciers", right: "Klanten", top: "Vergelijkbaar volgens Finnhub", bottom: "Concurrenten volgens het bedrijf" };
@@ -44,7 +45,7 @@ export function RelationsTab({ symbol }: { symbol: string }) {
             <path key={side + s} data-side={side} d={side === "left" || side === "right" ? `M50 50 C ${(50 + x) / 2} 50 ${(50 + x) / 2} ${y} ${x} ${y}` : `M50 50 C 50 ${(50 + y) / 2} ${x} ${(50 + y) / 2} ${x} ${y}`} />
           )))}
         </svg>
-        <div className="relation-node" data-own style={{ left: "50%", top: "50%" }}><b>{symbol}</b><small>{names[symbol] ?? ""}</small></div>
+        <div className="relation-node" data-own style={{ left: "50%", top: "50%" }}><Logo symbol={symbol} /><b>{symbol}</b><small>{names[symbol] ?? ""}</small></div>
         {sides.flatMap(({ side, nodes }) => nodes.map(({ symbol: s, name, note, at: [x, y] }) => (
           <button key={side + s} type="button" className="relation-node" data-side={side} style={{ left: `${x}%`, top: `${y}%` }} title={note ?? names[s]} aria-label={`${s}, ${TITLES[side].toLowerCase()}`} onClick={() => open(s)}>
             <b>{s}</b><i data-dir={direction(change(s))}>{pct(change(s), 1)}</i><small>{names[s] ?? name}</small>

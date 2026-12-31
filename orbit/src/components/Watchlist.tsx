@@ -8,6 +8,7 @@ import { useView } from "../state/view";
 import { addToList } from "./actions";
 import { Message } from "./Panel";
 import { StatusBadge } from "./StatusBadge";
+import { Logo } from "./Logo";
 
 type SortKey = "symbol" | "last" | "change" | "pct";
 const SORTERS: Record<SortKey, (symbol: string) => string | number | null> = {
@@ -72,7 +73,7 @@ function Row({ symbol, name, selected, onSelect, onRemove, onDrop }: {
         if (from && from !== symbol) onDrop(from);
       }}
     >
-      <th scope="row" title={name}><button type="button">{symbol}</button>{name && <small className="cell-under">{name}</small>}</th>
+      <th scope="row" title={name}><span className="with-logo"><Logo symbol={symbol} /><span><button type="button">{symbol}</button>{name && <small className="cell-under">{name}</small>}</span></span></th>
       <td className="wide cell-name">{name ?? "–"}</td>
       <td ref={flash}>{price(quote?.last)}</td>
       <td data-dir={direction(change)}>{signed(change)}</td>

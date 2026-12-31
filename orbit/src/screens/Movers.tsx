@@ -10,6 +10,7 @@ import { dateTime, day, direction, num, pct, price } from "../lib/format";
 import { reasons } from "../lib/movers";
 import { NEW_YORK, wallClock } from "../lib/marketHours";
 import { useView } from "../state/view";
+import { Logo } from "../components/Logo";
 
 const SORTS = [["rate", "Vaakst sterk gestegen"], ["volume", "Meeste volume"], ["change", "Vandaag hardst omhoog"]] as const;
 type Sort = (typeof SORTS)[number][0];
@@ -32,7 +33,7 @@ function Row({ mover: m, top, shown, results }: { mover: Mover; top: number; sho
   const change = shown?.change ?? m.change;
   return (
     <li>
-      <button type="button" className="mover" onClick={() => open(m.symbol)}><b>{m.symbol}</b><span>{m.name}</span></button>
+      <button type="button" className="mover" onClick={() => open(m.symbol)}><Logo symbol={m.symbol} large /><span><b>{m.symbol}</b><span>{m.name}</span></span></button>
       <span className="mover-price"><b>$ {price(shown?.last ?? m.price)}</b> <span data-dir={direction(change)}>{pct(change, 1)}</span><small>{shown?.label}</small></span>
       <Chances mover={m} top={top} />
       <span className="mover-why">

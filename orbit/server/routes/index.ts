@@ -9,6 +9,7 @@ import * as earnings from "./earnings.ts";
 import * as economy from "./economy.ts";
 import * as feed from "./feed.ts";
 import * as funds from "./funds.ts";
+import * as logos from "./logos.ts";
 import * as logout from "./logout.ts";
 import * as macro from "./macro.ts";
 import * as names from "./names.ts";
@@ -26,4 +27,4 @@ import * as kansen from "./kansen.ts";
 import * as live from "./live.ts";
 
 /** Every part of the server. A test checks that no file in this folder is missing here. */
-export const MODULES: readonly Module[] = [blocks, breadth, candles, company, daily, deals, earnings, economy, feed, funds, kansen, live, logout, macro, names, news, ownership, quotes, rate, search, session, state, test, widget, world];
+export const MODULES: readonly Module[] = [blocks, breadth, candles, company, daily, deals, earnings, economy, feed, funds, kansen, live, logos, logout, macro, names, news, ownership, quotes, rate, search, session, state, test, widget, world];

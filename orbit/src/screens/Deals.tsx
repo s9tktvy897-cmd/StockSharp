@@ -8,6 +8,7 @@ import { Await } from "../components/tabs";
 import { dateTime, day, num, pct, price } from "../lib/format";
 import { room } from "../lib/deals";
 import { useView } from "../state/view";
+import { Logo } from "../components/Logo";
 
 const EXTRA = { aandelen: "plus aandelen", recht: "plus recht op latere betaling" } as const;
 const FORM: Record<string, string> = { "SC 14D9": "Reactie op het bod", DEFM14A: "Oproep tot stemmen", PREM14A: "Voorlopige oproep", DEFM14C: "Bericht aan aandeelhouders", PREM14C: "Voorlopig bericht" };
@@ -29,7 +30,7 @@ function Table({ deals, prices }: { deals: Deal[]; prices: Map<string, Shown> })
           const gap = room(d, now?.last);
           return (
             <tr key={d.symbol}>
-              <th scope="row"><button className="link" type="button" onClick={() => open(d.symbol)}>{d.symbol}</button><small>{d.name}</small></th>
+              <th scope="row"><button className="link with-logo" type="button" onClick={() => open(d.symbol)}><Logo symbol={d.symbol} />{d.symbol}</button><small>{d.name}</small></th>
               <td><External href={d.url}>$ {price(d.cash)}</External>{d.extra && <small>{EXTRA[d.extra]}</small>}</td>
               <td>{now ? `$ ${price(now.last)}` : "–"}<small>{now?.label}</small></td>
               <td><b>{gap === null ? "–" : pct(gap, 1)}</b>{gap !== null && (gap > 60 || gap < -30) && <small>controleer het bod</small>}</td>
@@ -67,7 +68,7 @@ export default function DealsScreen() {
                 <section>
                   <h3>Zonder vast bedrag in geld</h3>
                   <p className="hint">Hier betaalt de koper met aandelen, gaat het om een fusie, of staat het bedrag niet duidelijk in het document.</p>
-                  <ul className="chips">{other.map((x) => <li key={x.symbol}><button type="button" onClick={() => open(x.symbol)}><b>{x.symbol}</b><span>{x.name}</span></button></li>)}</ul>
+                  <ul className="chips">{other.map((x) => <li key={x.symbol}><button type="button" onClick={() => open(x.symbol)}><Logo symbol={x.symbol} /><b>{x.symbol}</b><span>{x.name}</span></button></li>)}</ul>
                 </section>
               )}
               <p className="source">Bron: SEC EDGAR, documenten voor aandeelhouders sinds {day(d.since)}, gelezen {dateTime(d.fetchedAt)}. Het bod is door de app uit de tekst gehaald. Dat kan fout zijn, dus open het document als het belangrijk is. Een nieuw bod komt pas in de lijst als het bedrijf dit document heeft ingeleverd, vaak enkele weken na het nieuws.</p>

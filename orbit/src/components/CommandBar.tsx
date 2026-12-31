@@ -1,9 +1,10 @@
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useSearch } from "../api/market";
-import { HELP, SCREEN_WORDS, parseCommand } from "../lib/commands";
+import { HELP, SCREEN_WORDS, parseCommand, parseSymbol } from "../lib/commands";
 import { useUser } from "../state/user";
 import { useView } from "../state/view";
 import { execute } from "./actions";
+import { Logo } from "./Logo";
 
 type Suggestion = { value: string; label: string };
 const HISTORY_KEY = "historie";
@@ -150,6 +151,7 @@ export function CommandBar() {
                 run(s.value);
               }}
             >
+              {parseSymbol(s.value) && !Object.hasOwn(SCREEN_WORDS, s.value) ? <Logo symbol={s.value} /> : <span className="logo" />}
               <b>{s.value}</b>
               <span>{s.label}</span>
             </li>

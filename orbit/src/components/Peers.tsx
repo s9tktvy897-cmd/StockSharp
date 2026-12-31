@@ -4,6 +4,7 @@ import { useCompanies, usePeers } from "../api/company";
 import { compact, num } from "../lib/format";
 import { useView } from "../state/view";
 import { Loading } from "./Panel";
+import { Logo } from "./Logo";
 
 const COLUMNS: [FigureKey, string, "%" | "n"][] = [
   ["revenueGrowth", "Omzetgroei", "%"], ["netMargin", "Nettomarge", "%"], ["pe", "Koers/winst", "n"], ["ps", "Koers/omzet", "n"], ["debtToEquity", "Schuld/eigen verm.", "n"],
@@ -23,7 +24,7 @@ export function Peers({ symbol }: { symbol: string }) {
           const c = companies[i]?.data;
           return (
             <tr key={s} data-mine={s === symbol || undefined}>
-              <th scope="row"><button className="link" type="button" title={c?.profile?.name} onClick={() => useView.getState().select(s)}>{s}</button></th>
+              <th scope="row"><button className="link with-logo" type="button" title={c?.profile?.name} onClick={() => useView.getState().select(s)}><Logo symbol={s} />{s}</button></th>
               {COLUMNS.map(([key, label, kind]) => <td key={label}>{c?.figures[key] === undefined ? "–" : kind === "%" ? `${num(c.figures[key], 1)}%` : num(c.figures[key], 1)}</td>)}
               <td>{c?.profile?.marketCap ? compact(c.profile.marketCap) : "–"}</td>
             </tr>

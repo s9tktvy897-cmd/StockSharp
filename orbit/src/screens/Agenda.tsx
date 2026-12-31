@@ -11,6 +11,7 @@ import { compact, duration, num, time } from "../lib/format";
 import { NEW_YORK, toUtc, wallClock } from "../lib/marketHours";
 import { useUser } from "../state/user";
 import { useView } from "../state/view";
+import { Logo } from "../components/Logo";
 
 const dayName = new Intl.DateTimeFormat("nl-NL", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 /** Only the part of the day is known, so the clock counts down to the opening or the close of the exchange. */
@@ -69,7 +70,7 @@ export default function Agenda() {
                       <thead><tr><th>Symbool</th><th>Bedrijf</th><th>Moment</th><th>Datum</th><th>Verwachte winst per aandeel</th><th>Verwachte omzet</th></tr></thead>
                       <tbody>{list.map((d) => (
                         <tr key={d.symbol + d.quarter} data-mine={mine.has(d.symbol) || undefined}>
-                          <th scope="row"><button className="link" type="button" onClick={() => useView.getState().select(d.symbol, { screen: "terminal", tab: "analisten" })}>{d.symbol}</button></th>
+                          <th scope="row"><button className="link with-logo" type="button" onClick={() => useView.getState().select(d.symbol, { screen: "terminal", tab: "analisten" })}><Logo symbol={d.symbol} />{d.symbol}</button></th>
                           <td>{names[d.symbol] ?? "–"}</td><td>{d.hour ? WHEN[d.hour] : "onbekend"}</td><td><Certainty date={d} /></td><td>{num(d.epsEstimate)}</td><td>{compact(d.revenueEstimate)}</td>
                         </tr>
                       ))}</tbody>
